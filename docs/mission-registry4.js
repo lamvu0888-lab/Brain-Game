@@ -5,7 +5,7 @@ const collections=[
  [['plant','animal','water','magnet','float','shadow','circuit','space','weather','fossil'],()=>import('./science.js'),'scienceGames'],
  [['word','story','nonfiction','hunt','sentence','robot','memory','pattern','shape','difference','vocab'],()=>import('./reading.js'),'readingGames'],
  [['treasure','mosaic','tower'],()=>import('./extra.js'),'extraGames'],
- [['gardenbook','reefbook','marsbook','bakerybook'],()=>import('./cinema4.js'),'cinemaGames']
+ [['birthdaybook','gardenbook','reefbook','marsbook','bakerybook'],()=>import('./cinema4.js'),'cinemaGames']
 ];
 export const gameLoaders={
  supplies:async()=>(await import('./supplies4.js')).suppliesGame,

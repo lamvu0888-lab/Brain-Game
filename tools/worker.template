@@ -37,6 +37,7 @@ self.addEventListener('activate', event => {
   })());
 });
 self.addEventListener('message', event => {
+  if(event.data?.type==='BQ_VERSION')event.source?.postMessage({type:'BQ_VERSION',version:REVISION});
   if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('fetch', event => {
@@ -49,6 +50,18 @@ self.addEventListener('fetch', event => {
   if (!assetURLs.has(key)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    return await cache.match(key) || fetch(request);
+    const cached=await cache.match(key);
+    if(!cached)return fetch(request);
+    const range=request.headers?.get?.('Range');
+    if(!range||!url.pathname.endsWith('.mp3'))return cached;
+    const bytes=await cached.arrayBuffer(),size=bytes.byteLength;
+    const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+    if(!match||!match[1]&&!match[2])return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+    const start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+    const end=match[1]&&match[2]?Math.min(size-1,Number(match[2])):size-1;
+    if(start>end||start>=size)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+    return new Response(bytes.slice(start,end+1),{status:206,headers:{
+      'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':String(end-start+1)
+    }});
   })());
 });

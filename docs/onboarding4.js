@@ -48,7 +48,7 @@ export function renderOnboarding(root,p,api){
     const step=draft.step;
     const pet=pets.find(e=>e.id===draft.pet);
     const house=houses.find(e=>e.id===draft.house);
-    const content=step===0?`<form data-arrival-form><label for="arrival-name">${prompts[0]}</label><input id="arrival-name" autocomplete="off" maxlength="32" placeholder="Your name or nickname" required value="${esc(draft.name)}"><button class="arrival-forward" data-arrival-next>Set sail</button></form>`:
+    const content=step===0?`<form data-arrival-form><label for="arrival-name">${prompts[0]}</label><input id="arrival-name" autocomplete="off" maxlength="32" placeholder="Your name or nickname" required value="${esc(draft.name)}"><button class="arrival-forward" data-arrival-next>Enable Sound &amp; Play</button><button type="submit" data-arrival-quiet>Continue without sound</button></form>`:
       step===1?choiceCards(explorers,'explorer',draft.explorer,image):
       step===2?choiceCards(available,'pet',draft.pet,petImage)+`<p class="arrival-personality" aria-live="polite">${esc(pet.personality)}</p><label for="arrival-pet-name">Your companion’s name</label><input id="arrival-pet-name" autocomplete="off" maxlength="24" required value="${esc(draft.petName)}">`:
       step===3?choiceCards(houses,'house',draft.house,image):
@@ -66,7 +66,7 @@ export function renderOnboarding(root,p,api){
     if(input)input.oninput=()=>{input.setCustomValidity('');draft[step===0?'name':'petName']=input.value;save()};
     if(step===2)input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();next()}};
     const form=q('[data-arrival-form]');
-    if(form)form.onsubmit=e=>{e.preventDefault();next()};
+    if(form)form.onsubmit=e=>{e.preventDefault();api.chooseSound?.(!e.submitter?.hasAttribute("data-arrival-quiet"));next()};
     else if(q('[data-arrival-next]'))q('[data-arrival-next]').onclick=next;
     if(q('[data-arrival-back]'))q('[data-arrival-back]').onclick=()=>{draft.step--;draft.walked=false;save();draw(true);voice(message())};
     for(const [attr,key] of [['explorer','explorer'],['pet','pet'],['house','house']]){

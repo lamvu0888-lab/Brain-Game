@@ -65,13 +65,14 @@ function openBook(ctx,id){
         const a=Number(t.dataset.offset);
         t.classList.toggle('speaking',a<at+(len||1)&&a+t.textContent.length>at);
       }
-    },page().speaker);
+    },page().speaker,force);
   }
   function readPrompt(force=false) {
-    if(!state.solved&&(force||state.mode!=='Read by Myself'))ctx.say(q().prompt,undefined,'narrator');
+    if(!state.solved&&(force||state.mode!=='Read by Myself'))ctx.say(q().prompt,undefined,'narrator',force);
   }
   function go(patch,{read=false}={}){
     stop();helpCue='';bankOpen=false;save(patch);draw();
+    const screen=root.closest('#screen');if(screen)screen.scrollTop=0;
     const heading=root.querySelector('[data-film-heading]');
     heading?.focus({preventScroll:true});
     if(read){

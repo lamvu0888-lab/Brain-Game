@@ -1,3 +1,6 @@
+import {layoutSnapshot,restoreLayout} from './village4-model.js';
+import {parkPlay} from './park5.js';
+import {dragTo} from './touch5.js';
 import { renderFishing } from './fishing4.js';
 import { missions } from './catalog.js';
 import { escapeText as esc } from './icons.js';
@@ -23,7 +26,7 @@ const townArt={shop:'./assets/pets4/shop.webp',dock:pic('beach'),park:pic('meado
 const direct=(id,title)=>'<button type="button" data-vt="'+id+'">'+esc(title)+'</button>';
 const placeExtra={
  orchard:[['room','Come inside your home'],['grounds','Visit your land']],castle:[['books','Open the story shelf']],greenhouse:[],bakery:[],
- market:[['petshop','Pet supplies'],['fashion','Pet fashion']],harbor:[['fish','Go fishing']],workshop:[['playground','Play with your pet']]
+ market:[['petshop','Pet supplies'],['fashion','Pet fashion']],harbor:[['fish','Go fishing']],workshop:[['playground','Play with your pet'],['golf','Mini golf'],['studio','Art studio']]
 };
 const meadowSites=[[18,24],[36,18],[54,20],[74,18],[24,39],[40,37],[64,31],[83,34],[15,54],[31,57],[60,50],[78,51],[21,68],[41,69],[63,66],[83,65]];
 const moreSites=[[18,34],[35,30],[58,28],[76,35],[23,52],[39,48],[62,46],[83,53],[17,70],[35,72],[61,67],[77,70]];
@@ -42,6 +45,7 @@ function pathSample(path,distances,amount) {
 export function renderVillage4(root,p,api,{mode='play'}={}) {
  const t=ensureTown(p);let scene=mode==='world'?'grounds':'map',place='bakery',editing=false,palette='pieces',selected='cottage',focusLot=null,zoom=1,showDirectory=false,wholeMap=false;
  let fishingCleanup;
+ let undoLayout=null,turning=false;
  let roomEditing=false,roomPiece='chair',sitting=false,status='',fromHome=false,last=[...nodes.south],frame=0,disposed=false,pan=null,ignoreTap=false;
  const calm=()=>Boolean(p.reducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  const $=s=>root.querySelector(s);
@@ -59,7 +63,7 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
  function jump(next){fishingCleanup?.();fishingCleanup=null;scene=next;status='';focusLot=null;showDirectory=false;roomEditing=false;sitting=false;pan=null;render();}
  function openPlace(key){
   if(!Object.hasOwn(places,key))return;
-  place=key;jump('interior');api.say?.(places[key].line);api.sound?.('tap');
+  place=key;jump('interior');api.say?.(places[key].line);api.sound?.('door');
  }
  function travel(target,arrive){
   const hero=$('.vt-explorer'),friend=$('.vt-follower');if(!hero||!friend)return;
@@ -102,17 +106,20 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   const games=Object.entries(missions).filter(([,m])=>m.place===place).map(([id])=>gameButton(id)).join('');
   mount(header(dst.name,navBack())+'<div class="vt-interior">'+srcImage(sceneArt,'class="vt-interior-art"')+picture(dst.guide,'class="vt-guide"')+'<button class="vt-dialogue" data-vt="hear">'+esc(dst.line)+'</button></div><div class="vt-room-choices">'+placeExtra[place].map(v=>direct(...v)).join('')+games+'</div>');
  }
+ function editLayout(change,success,error){
+  const before=layoutSnapshot(p),ok=change();if(ok)undoLayout=before;changed(ok,success,error)
+ }
  function renderGrounds(){
   const district=districts[t.district],sites=t.district==='meadow'?meadowSites:moreSites;
   const lotButtons=sites.slice(0,district.count).map((pos,i)=>{
    const lot=district.start+i,raw=t.lots[lot],key=Object.hasOwn(structures,raw)?raw:null,level=key?buildLevel(p,key):1;
    const bare=!key;const title=pieceName(key,p);
-   return '<button type="button" class="vt-lot '+(bare?'vt-empty':'vt-built')+'" data-lot="'+lot+'" aria-label="Plot '+(lot+1)+', '+esc(title)+'" style="'+pointStyle(...pos)+';--level:'+level+';z-index:'+Math.round(pos[1])+'">'+(key?picture(pieceArt(key,p))+ (level>1?'<span class="vt-upgraded">'+(level===3?'III':'II')+'</span>':''):'<span class="vt-spot">+</span>')+'</button>';
+   return '<button type="button" class="vt-lot '+(bare?'vt-empty':'vt-built')+'" data-lot="'+lot+'" aria-label="Plot '+(lot+1)+', '+esc(title)+'" style="'+pointStyle(...pos)+';--level:'+level+';--facing:'+(t.facing?.['lot'+lot]?-1:1)+';z-index:'+Math.round(pos[1])+'">'+(key?picture(pieceArt(key,p))+ (level>1?'<span class="vt-upgraded">'+(level===3?'III':'II')+'</span>':''):'<span class="vt-spot">+</span>')+'</button>';
   }).join('');
   let tools=button('edit',editing?'Finish building':'Build &amp; decorate','aria-pressed="'+editing+'"')+button('room','Inside my home')+button('lands','Districts');
   let panel='';
   if(editing){
-   const tabs=button('pieces','My pieces','aria-pressed="'+(palette==='pieces')+'"')+button('shop','Builder’s shop','aria-pressed="'+(palette==='shop')+'"')+button('remove','Put away','aria-pressed="'+(selected==='remove')+'"');
+   const tabs=button('rotate',turning?'Choose a building':'Turn building','aria-pressed="'+turning+'"')+button('undo-layout','Undo placement',undoLayout?'':'disabled')+button('pieces','My pieces','aria-pressed="'+(palette==='pieces')+'"')+button('shop','Builder’s shop','aria-pressed="'+(palette==='shop')+'"')+button('remove','Put away','aria-pressed="'+(selected==='remove')+'"');
    const cards=Object.entries(structures).filter(([k,v])=>palette==='shop'?v.price>0&&!owns(p,k):owns(p,k)).map(([k,v])=>pieceButton(k,pieceName(k,p),pic(pieceArt(k,p)),palette==='shop'?'buy':'piece',palette==='shop'?stars(v.price):'')).join('');
    panel='<div class="vt-build-tools"><div class="vt-actions">'+tabs+'</div><div class="vt-carousel">'+(cards||'<p>You own every piece in this shop.</p>')+'</div></div>';
   }
@@ -153,7 +160,7 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   }
   const chairSpot=roomSites[Object.keys(t.rooms).find(i=>t.rooms[i]==='chair')];
   const seat=sitting&&chairSpot?' style="'+pointStyle(chairSpot[0],chairSpot[1]-9)+'"':'';
-  mount(header('Home sweet home',button(fromHome?'grounds':'town',fromHome?'‹ My land':'‹ Town square')+balance())+'<div class="vt-interior vt-room '+(roomEditing?'vt-furnishing':'')+'">'+picture('sunroom','class="vt-interior-art"')+slots+'<button data-vt="meet" class="vt-house-pet '+(sitting?'vt-seated':'')+'"'+seat+' aria-label="Greet '+esc(p.petName)+'">'+pet()+'</button></div><div class="vt-mat">'+logText(roomEditing?'Choose furniture, then tap its new spot.':'Tap the reading chair to settle in with your companion.')+'<div class="vt-actions">'+button('furnish-mode',roomEditing?'Finish decorating':'Arrange furniture')+(roomEditing?button('room-store','Put furniture away','aria-pressed="'+(roomPiece==='remove')+'"'):'')+button('petshop','Pet furnishings')+'</div></div>'+panel);
+  mount(header('Home sweet home',button(fromHome?'grounds':'town',fromHome?'‹ My land':'‹ Town square')+balance())+'<div class="vt-interior vt-room '+(roomEditing?'vt-furnishing':'')+'">'+picture('sunroom','class="vt-interior-art"')+slots+'<button data-vt="meet" class="vt-house-pet '+(sitting?'vt-seated':'')+'"'+seat+' aria-label="Greet '+esc(p.petName)+'">'+pet()+'</button></div><div class="vt-mat">'+logText(roomEditing?'Choose furniture, then tap its new spot.':'Tap the reading chair to settle in with your companion.')+'<div class="vt-actions">'+button('furnish-mode',roomEditing?'Finish decorating':'Arrange furniture')+(roomEditing?button('undo-layout','Undo placement',undoLayout?'':'disabled')+button('room-store','Put furniture away','aria-pressed="'+(roomPiece==='remove')+'"'):'')+button('petshop','Pet furnishings')+'</div></div>'+panel);
  }
  function render(){
   if(disposed)return;
@@ -162,6 +169,7 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   else if(scene==='grounds')renderGrounds();
   else if(scene==='lands')renderDistricts();
   else if(scene==='building')renderBuilding();
+  else if(scene==='golf'||scene==='studio')fishingCleanup=parkPlay(root,p,scene,{back:()=>openPlace('workshop'),save,sound:k=>api.sound?.(k)});
   else if(scene==='fishing')fishingCleanup=renderFishing(root,p,api,()=>openPlace('harbor'));
   else renderRoom();
  }
@@ -170,6 +178,7 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
  }
  function action(act,el){
   if(act==='town'){jump('map');return;}
+  if(act==='golf'||act==='studio'){jump(act);return}
   if(act==='fish'){jump('fishing');return;}
   if(act==='grounds'){editing=false;jump('grounds');return;}
   if(act==='room'){fromHome=scene==='grounds';jump('room');return;}
@@ -185,7 +194,9 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
    $('[data-vt="zoom-in"]').disabled=zoom>=2;$('[data-vt="zoom-out"]').disabled=zoom<=1;return;
   }
   if(act==='directory'){showDirectory=!showDirectory;renderMap();return;}
-  if(act==='edit'){editing=!editing;status='';if(editing){palette='pieces';selected='cottage';}render();return;}
+  if(act==='undo-layout'){if(restoreLayout(p,undoLayout)){undoLayout=null;changed(true,'Last layout change undone.','')}return}
+  if(act==='rotate'){turning=!turning;status=turning?'Tap a building to face the other way.':'';render();return}
+  if(act==='edit'){turning=false;editing=!editing;status='';if(editing){palette='pieces';selected='cottage';}render();return;}
   if(act==='pieces'||act==='shop'){palette=act;selected='cottage';status='';render();return;}
   if(act==='remove'){selected='remove';status='Tap a decoration or building to put it back in your collection.';render();return;}
   if(act==='lands'){jump('lands');return;}
@@ -220,7 +231,7 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   if(d.direct){openPlace(d.direct);return;}
   if(d.place&&Object.hasOwn(places,d.place)){travel(nodes[d.place],()=>openPlace(d.place));return;}
   if(d.piece&&owns(p,d.piece)){
-   selected=d.piece;status='Tap an empty spot for your '+lower(pieceName(selected,p))+'.';render();return;
+   turning=false;selected=d.piece;status='Tap an empty spot for your '+lower(pieceName(selected,p))+'.';render();return;
   }
   if(d.buy&&Object.hasOwn(structures,d.buy)){
    if(buyStructure(p,d.buy)){selected=d.buy;palette='pieces';changed(true,'Blueprint ready. Choose a spot for your '+lower(pieceName(d.buy,p))+'.','');}
@@ -229,16 +240,17 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   if(d.lot!=null){
    const lot=Number(d.lot);
    if(!editing){visitLot(lot);return;}
-   if(selected==='remove'){changed(clearPlot(p,lot),'Back in your collection.','Choose a building or decoration. Move your home by choosing it in My pieces.');return;}
-   changed(placePiece(p,selected,lot),'Placed '+lower(pieceName(selected,p))+'!','That spot is taken. Choose another one.');return;
+   if(turning){editLayout(()=>{if(!t.lots[lot])return false;t.facing||={};t.facing['lot'+lot]=!t.facing['lot'+lot];return true},'Building turned.','Tap a building to turn it.');return}
+   if(selected==='remove'){editLayout(()=>clearPlot(p,lot),'Back in your collection.','Choose a building or decoration. Move your home by choosing it in My pieces.');return;}
+   editLayout(()=>placePiece(p,selected,lot),'Placed '+lower(pieceName(selected,p))+'!','That spot is taken. Choose another one.');return;
   }
   if(d.furnish&&Object.hasOwn(furnishings,d.furnish)){roomPiece=d.furnish;status='Tap an open spot for the '+lower(furnishings[roomPiece].label)+'.';render();return;}
   if(d.buyRoom){const ok=buyFurniture(p,d.buyRoom);if(ok)roomPiece=d.buyRoom;changed(ok,'Lamp bought. Choose a spot.','This lamp costs 50 stars.');return;}
   if(d.roomSlot!=null){
    const slot=Number(d.roomSlot),key=t.rooms[slot];
    if(roomEditing){
-    if(roomPiece==='remove'){if(key){delete t.rooms[slot];changed(true,'Back in your furniture collection.','');}return;}
-    changed(putFurniture(p,roomPiece,slot,ensurePetState(p).owned),'Furniture placed.','Choose an open spot.');return;
+    if(roomPiece==='remove'){if(key){editLayout(()=>{delete t.rooms[slot];return true},'Back in your furniture collection.','');}return;}
+    editLayout(()=>putFurniture(p,roomPiece,slot,ensurePetState(p).owned),'Furniture placed.','Choose an open spot.');return;
    }
    if(key==='bed'||key==='blanket'){api.pet?.('sleep');return;}
    if(key==='jump'||key==='teddy'){api.pet?.('playground');return;}
@@ -262,7 +274,38 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
  let resetClick=0;
  function up(){if(pan?.drag){ignoreTap=true;clearTimeout(resetClick);resetClick=setTimeout(()=>{ignoreTap=false;},100);}pan=null;}
  render();
+ const gestures=new AbortController();
+ let pinch=null;
+ function pinchPoints(e){const [a,b]=e.touches;return {distance:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}}
+ root.addEventListener('touchstart',e=>{
+  const port=e.target.closest('.vt-viewport');if(!port||e.touches.length!==2)return;
+  if(![...e.touches].every(touch=>port.contains(touch.target)))return;
+  e.preventDefault();const mid=pinchPoints(e),stage=port.querySelector('.vt-stage'),r=stage.getBoundingClientRect();
+  pinch={port,stage,start:zoom,distance:Math.max(1,mid.distance),x:(mid.x-r.left)/r.width,y:(mid.y-r.top)/r.height}
+ },{passive:false,signal:gestures.signal});
+ root.addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;e.preventDefault();
+  const mid=pinchPoints(e),{port,stage}=pinch,r=port.getBoundingClientRect();
+  zoom=Math.max(1,Math.min(2,pinch.start*mid.distance/pinch.distance));
+  stage.style.setProperty('--vt-zoom',zoom);port.scrollLeft=pinch.x*stage.offsetWidth-mid.x+r.left;
+  port.scrollTop=pinch.y*stage.offsetHeight-mid.y+r.top;
+  $('[data-vt="zoom-in"]').disabled=zoom>=2;$('[data-vt="zoom-out"]').disabled=zoom<=1;
+ },{passive:false,signal:gestures.signal});
+ for(const type of ['touchend','touchcancel'])root.addEventListener(type,()=>{pinch=null},{signal:gestures.signal});
+ const detach=dragTo(root,{source:'[data-piece],[data-furnish],.vt-building .vt-built,.vt-furnishing [data-room-slot]:not(.empty)',target:'[data-lot],[data-room-slot]',
+  accept:(s,d)=>editing&&d.hasAttribute('data-lot')&&(s.dataset.piece||s.dataset.lot!=null)&&!t.lots[d.dataset.lot]||
+    roomEditing&&d.hasAttribute('data-room-slot')&&(s.dataset.furnish||s.dataset.roomSlot!=null)&&!t.rooms[d.dataset.roomSlot],
+  drop:(s,d)=>{
+    if(d.dataset.lot!=null){
+      const before=layoutSnapshot(p),key=s.dataset.piece||t.lots[s.dataset.lot],success=placePiece(p,key,+d.dataset.lot);
+      if(success&&s.dataset.lot!=null&&t.lots[s.dataset.lot])clearPlot(p,+s.dataset.lot);
+      if(success)undoLayout=before;changed(success,'Placed '+lower(pieceName(key,p))+'!','Try an open spot.')
+    }else{
+      const key=s.dataset.furnish||t.rooms[s.dataset.roomSlot];
+      editLayout(()=>putFurniture(p,key,+d.dataset.roomSlot,ensurePetState(p).owned),'Furniture placed.','Try an open spot.')
+    }
+  }});
  root.addEventListener('click',onClick);root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);
  root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
- return ()=>{disposed=true;fishingCleanup?.();cancelAnimationFrame(frame);clearTimeout(resetClick);root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);};
+ return ()=>{disposed=true;gestures.abort();detach();fishingCleanup?.();cancelAnimationFrame(frame);clearTimeout(resetClick);root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);};
 }

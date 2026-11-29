@@ -44,14 +44,14 @@ export function renderPet4(root,p,api,view='pet') {
   function voice(text,role='guide'){if(p.voice!==false)api.say?.(text,undefined,role);}
   function cue(action){
     const reaction=['nose','call','head','belly','fetch','seek','jump','dance','wake','toy'].includes(action);
-    api.sound?.(reaction?'pet:'+p.pet:'tap');
+    api.sound?.(reaction?'pet:'+p.pet:action);
   }
   function credit(action){
     practiceCare(p,action);save();
     const v=$('[data-bond]');if(v)v.textContent=friendLabel(care().friends[p.pet]||0);
   }
   function stopTimer(){clearTimeout(timer);timer=0;}
-  function stopDrag(){if(held?.ghost)held.ghost.remove();held=null;}
+  function stopDrag(){throwStart=null;if(held?.ghost)held.ghost.remove();held=null;}
   function leave(){disposed=true;stopTimer();stopDrag();document.removeEventListener('visibilitychange',background);}
   function background(){if(document.hidden){stopDrag();}}
   function schedule(fn,delay){stopTimer();timer=setTimeout(()=>{timer=0;if(!disposed&&root.isConnected)fn()},delay);}
@@ -147,7 +147,7 @@ export function renderPet4(root,p,api,view='pet') {
     effect(art);
     cue(action);credit(action);
     const line=petName()+' '+(p.pet==='robot'&&action==='feed'?'charges up for the next adventure.':reactions[action]);
-    message(line);if(action==='call')voice(petName()+'! '+species().reaction.replace(/^./,c=>c.toUpperCase())+'.');
+    message(line);if(action==='call')voice(petName()+'! '+species().reaction.replace(/^./,c=>c.toUpperCase())+'.','pet');
     if(action!=='sleep')schedule(restore,action==='dance'?3100:1750);
   }
   function startGame(kind) {
@@ -155,7 +155,7 @@ export function renderPet4(root,p,api,view='pet') {
     stopTimer();restore();const ui=$('.p4-interact');mode=kind;seeking=-1;jumps=0;
     if(kind==='fetch'){
       ui.innerHTML='<button class="p4-throwfield" aria-label="Throw the ball here" data-throw></button>'+btn('data-toss','Throw ball','p4-playprompt');
-      effect('<img class="p4-waitball" src="'+fetchBall()+'" alt="">');message('Tap the grass to throw the ball, or choose Throw ball.');
+      effect('<img class="p4-waitball" src="'+fetchBall()+'" alt="">');message('Flick across the grass to throw the ball, or tap Throw ball.');
     }
     if(kind==='seek'){
       seeking=Math.floor(Math.random()*3);stage.dataset.pose='hidden';
@@ -206,7 +206,7 @@ export function renderPet4(root,p,api,view='pet') {
     if(b.dataset.product){selected=b.dataset.product;notice='';draw();return;}
     if(b.dataset.buy){
       const result=buyPetItem(p,b.dataset.buy);
-      if(result==='bought'){api.sound?.('build');notice=petItems[b.dataset.buy].name+' is yours!';save();}draw();return;
+      if(result==='bought'){api.sound?.('purchase');notice=petItems[b.dataset.buy].name+' is yours!';save();}draw();return;
     }
     if(b.dataset.goal){const c=care();c.goal=c.goal===b.dataset.goal?null:b.dataset.goal;save();notice=c.goal?'Savings goal set.':'Savings goal cleared.';draw();return;}
     if(b.dataset.equip){
@@ -234,7 +234,11 @@ export function renderPet4(root,p,api,view='pet') {
     if(action==='sleep'&&state==='sleep'){react('wake');return;}
     react(action);
   }
+  let throwStart=null;
   function down(e){
+    const field=e.target.closest('[data-throw]');
+    if(field&&mode==='fetch'){throwStart={id:e.pointerId,field,x:e.clientX,y:e.clientY};field.setPointerCapture(e.pointerId);return}
+
     if(!e.isPrimary||e.button!==0)return;
     const touch=e.target.closest('[data-touch-pet]'),tool=e.target.closest('[data-care]');
     if(!touch&&!['feed','water','brush','bath'].includes(tool?.dataset.care))return;
@@ -251,6 +255,9 @@ export function renderPet4(root,p,api,view='pet') {
     if(held.ghost){held.ghost.style.left=e.clientX+'px';held.ghost.style.top=e.clientY+'px';}
   }
   function up(e){
+    if(throwStart?.id===e.pointerId){const start=throwStart;throwStart=null;
+      if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){const r=start.field.getBoundingClientRect();toss((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}return}
+
     if(!held||held.id!==e.pointerId)return;const h=held;stopDrag();
     if(h.touch){
       skipClick={button:h.touch,time:Date.now()};
@@ -263,5 +270,6 @@ export function renderPet4(root,p,api,view='pet') {
   }
   root.addEventListener('click',click);root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);root.addEventListener('pointerup',up);root.addEventListener('pointercancel',stopDrag);
   document.addEventListener('visibilitychange',background);draw();
+  if(room==='pet'&&p.audio5?.auto!==false){voice('Hello, explorer! I am ready to play.','pet')}
   return ()=>{leave();root.removeEventListener('click',click);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',stopDrag);};
 }

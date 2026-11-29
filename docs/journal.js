@@ -25,11 +25,13 @@ const legacyIds = ['apple','pizza','shop','plant','animal','word','story','robot
 const legacyBuildings = {apple:'tree',pizza:'pizza',plant:'plant',animal:'animal',story:'story',robot:'robot'};
 export const outfits = {teal:'Juniper',coral:'Coral',plum:'Plum'};
 
+import {audioOptions} from "./audio.js";
+
 export function makeProfile(name='Explorer') {
   return {
     uid:uid(), name:String(name).trim().slice(0,32)||'Explorer', stars:0, lifetimeStars:0, masteryClaims:{},
     onboardingComplete:false, arrival:null, explorer:'scout', house:'cottage', grades:{math:2,science:2,english:2},
-    voice:true, sfx:true, music:false, reducedMotion:false, table:0, difficulty:2, wordDifficulty:0,storyDifficulty:0, adaptive:true,
+    audio5:audioOptions(),soundChoice5:null,voice:true, sfx:true, music:false, reducedMotion:false, table:0, difficulty:2, wordDifficulty:0,storyDifficulty:0, adaptive:true,
     preferredSubject:'any', favorite:'any', duration:10, wordWeight:40, arithmeticWeight:40, independent:true,
     outfit:'teal', hat:'trail', pet:'fox', petName:'Pip', petScarf:'teal', homeLots:{cottage:4}, decorations:{}, unlocked:['cottage'],
     records:{}, vocabulary:{}, lastSkills:[], recentIds:[], paused:{}, round:null, route:null, legacyDone:{}
@@ -65,7 +67,7 @@ function migrate(data) {
 
 export function cleanProfile(raw, previous=false) {
   if (!object(raw)) return null;
-  const p = {...makeProfile(raw.name),...raw};
+  const p = {...makeProfile(raw.name),...raw,audio5:audioOptions(raw.audio5)};
   p.name = String(raw.name || 'Explorer').trim().slice(0,32)||'Explorer';
   p.petName = String(raw.petName || 'Pip').trim().slice(0,24)||'Pip';
   p.uid = typeof raw.uid === 'string' ? raw.uid : uid();
