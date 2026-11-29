@@ -1,0 +1,50 @@
+const REVISION = __VERSION__;
+const FILES = __FILES__;
+const SCOPE = self.registration.scope;
+const PREFIX = 'bq3:' + new URL(SCOPE).pathname + ':';
+const CACHE = PREFIX + REVISION;
+const assetURLs = new Set(FILES.map(file => new URL(file, SCOPE).href));
+const entry = new URL('index.html', SCOPE).href;
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll([...assetURLs].map(url => new Request(url, {cache:'reload'})));
+    } catch (error) {
+      await caches.delete(CACHE);
+      throw error;
+    }
+  })());
+});
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
+    }
+    const legacy = 'brain-quest-web-v1';
+    if (await caches.has(legacy)) {
+      const cache = await caches.open(legacy);
+      for (const request of await cache.keys()) {
+        if (request.url.startsWith(SCOPE)) await cache.delete(request);
+      }
+    }
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
+});
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return;
+  const url = new URL(request.url);
+  const isEntry = request.mode === 'navigate' &&
+    (url.pathname === new URL(SCOPE).pathname || url.pathname === new URL(entry).pathname);
+  const key = isEntry ? entry : url.href;
+  if (!assetURLs.has(key)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    return await cache.match(key) || fetch(request);
+  })());
+});
