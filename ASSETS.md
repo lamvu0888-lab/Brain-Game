@@ -16,3 +16,18 @@ The game includes original programmatic vector drawings of its explorer, fox and
 The bundled Bricolage Grotesque font is by the Bricolage Grotesque Project Authors and is distributed under the SIL Open Font License 1.1. The included copy is a character subset. [Font license](docs/assets/FONT-LICENSE.txt) · [Font project](https://github.com/ateliertriay/bricolage)
 
 The game generates its musical motifs and effects in the browser using Web Audio oscillators. Dialogues use speech synthesis provided by the device. Voice recordings are not redistributed.
+
+## Brain Quest 4.0 additions
+
+All illustrations below were generated for this project from original art direction. The uploaded reference images informed proportions, materials, lighting and atmosphere. They are not distributed in the repository. Locally bundled WebP images are available to use, modify and redistribute with Brain Quest.
+
+| Asset directory | Original artwork and game use |
+| --- | --- |
+| `docs/assets/arrival4/` | Welcome harbor, three explorer portraits and walking cutouts, three starter house illustrations |
+| `docs/assets/pets4/` | Twelve companion species, authored happy and sleeping poses, pet cabin, shop, park, toys, clothing and furniture |
+| `docs/assets/village4/` | Isometric harbor and district scenes, interiors, walkable landmarks, building and furnishing cutouts, shopkeepers, boat and wildlife |
+| `docs/assets/daily4/` | Themed festival, harbor, garden, observatory and weekly project illustrations |
+| `docs/assets/cinema4/` | Four cinematic chapter frames for each of four original books. Authored text, questions, hotspots, vocabulary and reading support are in `cinema4-data.js` and `cinema4.js` |
+| `docs/assets/supplies4/`, `supply-counter4.webp`, `supply-toy4.webp` | New shop backdrop, plush ball, bun, crate, basket, ribbon, cookie, fish, pizza and apple props |
+
+The pet reacts through original rendered poses, motion, gesture input and local sound synthesis. Storybook scenes combine rendered illustrations with camera movement and animated environmental details. The earlier originals and their license information above remain applicable. The game uses no remote asset CDN.

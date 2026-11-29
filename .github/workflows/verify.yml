@@ -8,10 +8,11 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+
 jobs:
-  verify:
+  content:
+    name: Learning rules and offline package
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,11 +22,33 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run check:offline
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:browser
+
+  browser:
+    name: Play on ${{ matrix.project }}
+    needs: content
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {project: phone-chromium, engine: chromium, workers: 3}
+          - {project: tablet-chromium, engine: chromium, workers: 3}
+          - {project: desktop-chromium, engine: chromium, workers: 3}
+          - {project: phone-webkit, engine: webkit, workers: 1}
+          - {project: tablet-webkit, engine: webkit, workers: 1}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run test:browser -- --project=${{ matrix.project }} --workers=${{ matrix.workers }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-failures
+          name: browser-failures-${{ matrix.project }}
           path: test-results/
           retention-days: 7

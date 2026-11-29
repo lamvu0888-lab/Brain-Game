@@ -1,33 +1,36 @@
-# Brain Quest 3.0 · Adventure Island
+# Brain Quest 4.0 · My Adventure World
 
-The first picnic begins at the Cookie Factory. Children make equal groups, see the repeated addition and multiplication, and use equal sharing at the next stop. The **Explorer’s Notebook** can ask a fresh written problem at the end of the trip. A standard five-stop adventure contains four hands-on stops and one independent check when checks are enabled. Families can change the route length or play standalone scenes in any order.
+## Playing in the village
 
-## What children can play
+New explorers choose one of three characters, six starter companions and three homes. Existing browser profiles migrate from Brain Quest 3.0 or the original web prototype. Twelve companion species have original rendered artwork and separate happy and sleeping poses. Players can touch, groom, feed, bathe and dress their pet, play at the park and walk together. Friendship grows through positive interactions and learning. Care and starter play remain free.
 
-| Area | This release |
-| --- | --- |
-| Map | Seven tappable destinations, path-aware walking, talking companion, animated chest, environmental effects and a visible way home |
-| Mathematics | Cookie orders, penguin feeding, flower arrays, parcel packing with higher-grade remainders, apple problems, pizza fractions, shopping and change, bridge construction, clock hands, rocket fuel, buried-number clues and independent problems |
-| Science | Predictions and experiments with plant growth, habitats and diets, magnets, water, floating, shadows, circuits, planets, fossil reconstruction and the water cycle |
-| Language and stories | Word Monster, scene-based treasure hunt, Word Detective, sentence train, branching dragon adventure, original Mia story and nonfiction tide-pool exploration. Books support silent reading, narration and read-along where the browser supplies word boundaries |
-| Reasoning | Command-block rover, memory pairs, repeating patterns, differences, rotation puzzles, a stained-glass tiling challenge and lighthouse construction |
-| Home island | Sixteen plots, an initial cottage, placeable buildings and decorations, persistent pets, explorer colors and earned accessories |
+The harbor has seven enterable destinations, walkable paths, a following pet, zoom, panning, night lighting, an accessible places menu and a furnished home. Your personal meadow supports placing, moving and upgrading activity buildings, as well as decorating. Later land purchases open forest, beach, snow and space districts. Children can meet the gardener and add four catch-and-release fish to a field guide at the pier. Park games, the pet shop, bakery, library and greenhouse give children a reason to visit.
 
-Children get ten stars for a completed mission. The journal records errors, hints, grade, difficulty and independent responses separately. Replaying a saved completion does not award twice. An assistant-guided success can earn completion stars while the skill still needs practice. A family's old web save is read on its original site and copied into the new format, with its original stored data left in place. Different devices do not synchronize.
+Use learning stars to buy reusable accessories, toys and furniture, expand land, or save toward an item. A regular mission awards 10 stars and a story awards 15. Reaching the recorded mastery threshold for the first time in a skill can award 25 more. Lifetime achievements survive purchases. A completed daily adventure can award a 100-star bonus and a keepsake. A weekly project offers 250 stars and its construction prize. A repeated claim for the same project period cannot earn the bonus again.
+
+## Learning
+
+There are 40 mission entries. The original activities are available from All missions and Adventure Island. **Village Orders** introduces a new two-step problem in the shop. Making equal groups, making a delivery and writing the final quantity all use the same generated order. The kitchen and harbor also have new rendered items for existing touch activities.
+
+Every local day has a themed journal. Duration defaults to 30 minutes, with math, science, English and logic weighted 40/25/25/10. Families can choose 10, 15, 20, 30 or 45 minutes, change subject priorities and select review, bonus, vacation and rest settings. The journal mixes activities from the theme and tracks completed stops. Weekly projects offer makeup work during the week. An expired daily bonus leaves ordinary earnings intact.
+
+Four new illustrated books join the existing library. *The Secret of the Forgotten Garden*, *A Shell by the Jetty*, *A Bridge for Mars* and *The Fourth Picnic Basket* each have four original chapter images, vocabulary, discoverable details, reading modes and a comprehension section after the story. The learning journal distinguishes assisted performance and reading/listening mode. The child can revisit the chapter that supports an answer.
+
+Parents can export one explorer, import a backup into a separate profile, rename or switch explorers, reset selected progress or layout, restart onboarding, or delete a profile after confirmation. Imports and resets are scoped to the selected explorer. The browser checks for older saves from other tabs before writing a newer one.
 
 ## Design decisions
 
-- The cookie and penguin scenes connect quantities children can physically arrange to repeated addition, multiplication and division. The written notebook problems change the context and remove the pictured groups to check transfer. [IES elementary mathematics guidance](https://ies.ed.gov/ncee/wwc/PracticeGuide/26)
-- Story endings revisit the character’s motive, the causal chain and supporting details. Children can replay a scene to look for evidence. [IES K–3 reading comprehension guidance](https://ies.ed.gov/ncee/wwc/PracticeGuide/14)
-- The journal schedules another opportunity after assistance and spaces later reviews after independent success. These classroom-informed rules are a practice aid for families. [IES learning and retrieval guidance](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)
-- Science controls connect a change in one variable to a visible outcome, such as growth in paired trays. Each experiment identifies its simplified model. [PhET simulation design research](https://phet.colorado.edu/en/research)
-- The island gives children choices about where to travel, what to build and when to finish. Earned buildings and companions survive breaks. [UNICEF RITEC](https://www.unicef.org/innocenti/projects/responsible-innovation-technology-children)
-- A local font, compressed art and versioned offline cache keep a completed installation self-contained. New releases can wait for a break before activating. [Service worker lifecycle](https://web.dev/articles/service-worker-lifecycle)
+The pet responds immediately to children's actions, and the village gives them a choice of play, reading, making and resting. A missed day carries no threat to the companion. Research on virtual dogs and children's interpretation of agency informed the pet interactions. UNICEF's RITEC work informed the emphasis on choice, creativity and predictable rewards. Brain Quest has not been studied for learning gains or effects on wellbeing. [Virtual dog study](https://doi.org/10.1016/j.cogdev.2014.12.004) · [UNICEF RITEC](https://www.unicef.org/innocenti/projects/responsible-innovation-technology-children)
 
-## Boundaries of this release
+Physical groups, equations and a written transfer problem let a child apply the same idea in different forms. Books give children time to follow the story before revisiting evidence for comprehension. The science activities let children change conditions and compare results. [IES elementary mathematics](https://ies.ed.gov/ncee/wwc/PracticeGuide/26) · [IES reading comprehension](https://ies.ed.gov/ncee/wwc/PracticeGuide/14) · [PhET simulation research](https://phet.colorado.edu/en/research)
 
-The map contains seven destinations. The original dragon book, new dragon adventure and nonfiction book form a small library with a finite number of branches. Subject grades and adaptive parameters vary practice within the implemented activities. A few story, science and puzzle scenes use shared content across adjacent grades. Human-body exploration, a full set of illustrative books for every grade and microphone-based speaking practice remain future content. Browser speech and word highlighting vary by platform and installed voice.
+Compressed local WebP art, scene-specific loading and a versioned offline package keep the game self-contained. The service worker downloads the offline resources in batches and activates a complete release. [web.dev image loading](https://web.dev/articles/optimize-lcp/) · [Service worker lifecycle](https://web.dev/articles/service-worker-lifecycle)
 
-Progress is stored locally per browser or installed app. Clearing site data can erase it. Planned duration controls the number of stops. It does not enforce a timer. Mastery labels reflect recorded practice in this game. They do not constitute a standardized assessment or demonstrate changes in intelligence.
+## Known limits
 
-Automated tests exercise seeded problems, browser interaction, migration and offline relaunch. Browser phone/tablet profiles simulate devices. Physical-device installation, the sound of device voices, long-session battery usage and retention of offline data under storage pressure require hands-on testing. See the GitHub verification workflow for the result associated with each individual commit.
+- Characters are rendered sprites with authored poses and motion effects. Scenes use layered illustrations and interactive objects. The release has four new cinematic books. The proposed 40–50-book collection is a future expansion.
+- Explorer and pet choices appear in village and care scenes. Cinematic books feature their own recurring cast. One furnished interior and a shared set of activities serve several building types.
+- Subject allocations are estimates, rounded to available stops. Reading pace, exploration and breaks affect actual session length. Learning reports describe practice in this game.
+- Short-answer checks accept curated answers and alternatives. Story page review and hints are available. Pronunciation is not scored. Voices and word boundary events depend on the device.
+- The first successful online installation is needed for offline play. Local storage can be evicted. Exporting a backup is the supported way to transfer a profile. Two browser tabs do not provide a shared live multiplayer session.
+- Automated phone and tablet tests use browser emulation. Physical iPhone/iPad installation, the audible quality of installed voices, battery usage and long-term storage retention require physical-device testing.

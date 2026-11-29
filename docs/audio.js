@@ -11,16 +11,22 @@ export function makeAudio(profile){
    o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+length);
    o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+length+.02);o.onended=()=>{o.disconnect();g.disconnect()};
  }
+ const petNotes={puppy:[392,523],kitten:[622,440,349],fox:[554,659],panda:[220,294],rabbit:[784,988],dino:[185,247],dragon:[262,330,440],penguin:[494,587],owl:[392,311],tiger:[220,262,196],unicorn:[784,988,1175],robot:[440,659,880]};
  function sound(kind='tap'){if(!profile().sfx)return;
+   const species=String(kind).replace(/^pet[-:]/,'');
+   if(petNotes[species]){petNotes[species].forEach((note,i)=>tone(note,.16,.035,i*.10,species==='robot'?'triangle':'sine'));return;}
    const notes=kind==='success'||kind==='complete'?[523.25,659.25,783.99]:kind==='retry'?[329.63,293.66]:kind==='build'?[196,293.66,392]:kind==='collect'?[587.33,783.99]:[440];
    notes.forEach((n,i)=>tone(n,.16,.055,i*.085,kind==='build'?'triangle':'sine'));
  }
  function cancel(){if(speech){speech.cancel()}utterance=null;stopped=true}
- function say(text,onBoundary){
+ const voices=()=>Array.from(speech?.getVoices?.()||[]).filter(v=>v.localService===true&&/^en(?:[-_]|$)/i.test(v.lang));
+ const voiceStyle={narrator:[0,.89,1.02],guide:[1,.91,1.12],child:[1,.94,1.19],keeper:[2,.85,.93],elder:[2,.85,.93],shopkeeper:[2,.90,.95],pet:[1,.97,1.24]};
+ function say(text,onBoundary,role='narrator'){
    cancel();last=String(text||'');if(!unlocked||!last||!profile().voice||!speech||!window.SpeechSynthesisUtterance||document.hidden)return;
    const u=new SpeechSynthesisUtterance(last);
-   u.lang='en-US';u.rate=.89;u.pitch=1.07;
-   const voices=speech.getVoices?.()||[],voice=voices.find(v=>v.localService&&v.lang==='en-US');if(voice)u.voice=voice;
+   const available=voices();if(!available.length)return;
+   const [index,rate,pitch]=voiceStyle[role]||voiceStyle[role==='character'?'child':'guide'];
+   u.voice=available[index%available.length];u.lang=u.voice.lang;u.rate=rate;u.pitch=pitch;
    u.onboundary=e=>{if(utterance===u && e.name==='word')onBoundary?.(e.charIndex,e.charLength||last.slice(e.charIndex).match(/^\S+/)?.[0]?.length||1)};
    u.onend=u.onerror=()=>{if(utterance===u){utterance=null;stopped=true}};
    utterance=u;stopped=false;try{speech.speak(u)}catch{cancel()}
@@ -31,5 +37,5 @@ export function makeAudio(profile){
  }
  function stop(){cancel();clearInterval(musicTimer);last=''}
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();ac?.suspend?.().catch(()=>{})}else if(unlocked){if(ac?.state==='suspended')ac.resume().catch(()=>{});ambience()}});
- return {say,cancel,sound,stop,ambience,location(name){place=name;ambience()},replay(){if(last)say(last)},pause(){if(!speech)return false;if(speech.paused){speech.resume();return false}if(speech.speaking){speech.pause();return true}return false}};
+ return {hasVoice:()=>voices().length>0,say,cancel,sound,stop,ambience,location(name){place=name;ambience()},replay(){if(last)say(last)},pause(){if(!speech)return false;if(speech.paused){speech.resume();return false}if(speech.speaking){speech.pause();return true}return false}};
 }

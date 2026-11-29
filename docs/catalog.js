@@ -1,5 +1,8 @@
+import {cinemaCatalog} from './cinema4-data.js';
 const entry = (title, subject, skill, place, type, invite) => ({ title, subject, skill, place, type, invite });
 export const missions = {
+ ...cinemaCatalog,
+ supplies:entry('Village Orders','math','Two-step word problems','market','story','Pack supplies and finish the shopkeeper’s order.'),
  cookie:entry('Cookie Factory','math','Multiplication','bakery','arithmetic','Fill the plates for Pip’s picnic.'),
  penguin:entry('Penguin Cove','math','Division','harbor','arithmetic','Share lunch with the penguin chicks.'),
  apple:entry('Apple Farm','math','Missing quantities','orchard','story','Pick just enough apples for the picnic.'),

@@ -1,31 +1,34 @@
-# Brain Quest 3.0 · Adventure Island
+# Brain Quest 4.0 · My Adventure World
 
-[Play Brain Quest](https://lamvu0888-lab.github.io/Brain-Game/)
+[Play on Adventure Island](https://lamvu0888-lab.github.io/Brain-Game/)
 
-Tap **Play Adventure** to help Pip prepare the island picnic. Pick up cookies and serve each plate, share fish among the penguin chicks, then gather fruit for the picnic. You can also tap a path to walk, visit one of the seven buildings, or pick a single activity from **Explore all missions**.
+A first-time explorer gives a nickname, chooses a character, adopts and names a pet, then takes a little walk to a starter home. Returning 3.0 explorers go straight to town with their existing stars and learning records. To experience adoption with a fresh explorer, open **Parents → Explorers → New explorer → Add**. To change your existing explorer’s character or starter house, choose **Parents → Manage profile and backups → Revisit explorer setup**.
 
-**Back to Map** takes you to the beginning from every game. The **Brain Quest** compass and **Play** navigation do the same. The game saves after meaningful actions. **Resume Adventure** continues the current trip. Reopening an unfinished solo mission restores its objects and order.
+## What to try first
 
-## Playing together
+1. Open **My Pet**. Stroke your companion, tap its nose, give it a drink or head to the playground for fetch. Care and play are free.
+2. Tap **Play → My Daily Adventure**. Each stop gives the village a reason to practice a skill. You can put the game down between stops or leave an unfinished activity and resume it later.
+3. After two regular missions, visit the pet shop with your 20 stars. Preview a ball, buy it, and try it in the playground. Choose a savings goal for something bigger.
+4. Visit **My World → Build & decorate**. Place a piece in your meadow, move it, or enter your house to arrange furniture. Functional buildings connect to activities. The mission directory remains open to every explorer.
+5. Open the **Story library** on Play. Try *The Secret of the Forgotten Garden*, turn the pages at your own pace, then look back through the story to support your answers.
 
-- **My World** opens a personal island. Choose an earned building or decoration, then tap a plot. Independent successes in the associated activity unlock buildings. Tap a placed activity building to visit its game.
-- **My Pet** lets children name their companion, change its scarf and choose an explorer outfit. Discoveries unlock a second companion and an explorer cap.
-- **Parents** holds separate math, science and reading grades, sound and motion preferences, a multiplication-table selector, session length, activity preferences, review dates and per-skill evidence. Grade 2 is the starting point. A new explorer profile begins with its own progress.
-- On an iPhone or iPad, open the link in Safari and use **Share → Add to Home Screen**. Keep the first visit online while the game downloads its artwork. Narration depends on the English voices available on the device. Every instruction is also available on screen.
+**Back to Map**, the **Brain Quest** compass and the **Play** tab return to the village. **Adventure Island** on the Play screen opens the earlier seven-destination island.
 
-## Where the game lives
+## Family settings
 
-| Path | Contents |
-| --- | --- |
-| `docs/catalog.js`, `docs/app.js` | Mission directory, walks between scenes, adventure routes, completion and navigation |
-| `docs/world.js`, `docs/world.css`, `docs/assets/` | Isometric island, animated explorer, companion, environmental art and game assets |
-| `docs/math*.js`, `docs/math-rules.mjs`, `docs/field-note.js` | Seeded orders, interactive objects, arithmetic and written transfer problems |
-| `docs/science*.js`, `docs/science-model.mjs`, `docs/field-labs.js` | Grade-aware experiments, habitat rescue, predictions, observations and explanations |
-| `docs/reading*.js`, `docs/extra.js` | Storybooks, language activities, rover programming and spatial puzzles |
-| `docs/journal.js`, `docs/community*.js` | Save migration, learning records, spaced review, profiles and island building |
-| `docs/audio.js`, `docs/pwa.js`, `docs/sw.js` | Speech, synthesized effects, background behavior and offline updates |
-| `tests/`, `tools/`, `.github/workflows/` | Model and browser tests, project-path test server, offline manifest generation and CI |
+**Parents** offers separate grades, learning reports, daily subject weights and duration, weekly goal, rest days, audio, motion, save backup/import and confirmed resets. Thirty minutes is a planning estimate. Finishing late or missing a day leaves previously earned stars, companions and buildings intact. Names and profiles stay in local browser storage. The game has no analytics service, accounts, paid purchases or runtime AI calls. Speech uses installed English voices when available.
 
-This is a static Progressive Web App served from the existing Pages `docs/` directory. The art is local. Interactive pieces use SVG, HTML, CSS and Pointer Events. Keyboard and tap controls accompany dragging. The existing deployment can serve these files directly. No external game runtime, paid API, signing credential or build service is required to play.
+## Install and develop
 
-[Install, test, publish and roll back](RELEASE-WEB.md) · [Release notes and current limits](RELEASE-NOTES.md) · [Artwork and font credits](ASSETS.md)
+Open the Pages link in iPhone or iPad Safari. In the Share menu, choose **Add to Home Screen**. Keep the first launch online while the illustrations and game files cache. Different devices or installation contexts can have separate storage. Progress can travel in an exported explorer backup.
+
+The site is static and publishes directly from `main/docs`. To run it locally with Node 22 or later:
+
+```sh
+npm ci
+npm run build:offline
+npm test
+npm run serve
+```
+
+Open [the local game](http://127.0.0.1:4173/Brain-Game/). [Browser tests, deployment and rollback](RELEASE-WEB.md) · [4.0 release notes and limits](RELEASE-NOTES.md) · [Art, audio and font credits](ASSETS.md)

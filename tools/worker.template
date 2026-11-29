@@ -10,7 +10,11 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     try {
-      await cache.addAll([...assetURLs].map(url => new Request(url, {cache:'reload'})));
+      // Small batches let the current scene load while artwork is being prepared offline.
+      const urls=[...assetURLs];
+      for(let start=0;start<urls.length;start+=12){
+        await cache.addAll(urls.slice(start,start+12).map(url=>new Request(url,{cache:'reload'})));
+      }
     } catch (error) {
       await caches.delete(CACHE);
       throw error;
