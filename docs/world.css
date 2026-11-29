@@ -1,0 +1,67 @@
+.bq-atlas,.bq-atlas *{box-sizing:border-box}
+.bq-atlas{--map-ink:#223e39;isolation:isolate;color:var(--map-ink);width:100%;background:#fffaf0;border-radius:22px;box-shadow:0 8px 26px #28543816;border:1px solid #a4c2a4;overflow:hidden}
+.bq-atlas-frame{background:#63c9cf;overflow:hidden;position:relative}
+.bq-seascape{aspect-ratio:3/2;position:relative;isolation:isolate;width:100%;line-height:1;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;touch-action:pan-y}
+.bq-island-painting{display:block;position:absolute;width:100%;height:100%;inset:0;object-fit:fill;pointer-events:none}
+.bq-map-stop{appearance:none;border:0!important;outline-offset:0;position:absolute;z-index:5;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0!important;margin:0;background:none!important;box-shadow:none!important;cursor:pointer;touch-action:manipulation;font:inherit}
+.bq-map-stop>span{display:inline-flex;align-items:center;justify-content:center;gap:5px;position:relative;padding:5px 10px;border-radius:8px;background:linear-gradient(#fffcf1,#f8e7c7);border:1px solid #765d42;box-shadow:0 2px 0 #75593b,0 3px 6px #1d2e3355;font-size:clamp(.66rem,1.35vw,.92rem);font-weight:800;line-height:1.16;letter-spacing:-.012em;color:#3c342d;white-space:nowrap;transition:transform .15s ease,background .15s}
+.bq-map-stop i{display:block;flex:none;width:6px;height:6px;border-radius:50%;background:var(--pin);box-shadow:0 1px #fff}
+.bq-map-stop>span:after{content:"";position:absolute;left:calc(50% - 3px);bottom:-7px;width:6px;height:6px;transform:rotate(45deg);background:#a17f54;border-radius:1px;border-right:1px solid #765d42;border-bottom:1px solid #765d42;z-index:-1}
+.bq-map-stop:focus-visible>span,.bq-map-stop.arriving>span{outline:3px solid #176a77;outline-offset:2px;transform:translateY(-3px)}
+@media(hover:hover){.bq-map-stop:hover>span{transform:translateY(-3px);background:#fffce4}}
+.bq-explorer,.bq-finn{position:absolute;z-index:4;transform:translate(-50%,-92%);transform-origin:center bottom;will-change:left,top}
+.bq-explorer{width:clamp(29px,6.6%,66px);pointer-events:none;--face:1}
+.bq-explorer>div{transform:scaleX(var(--face))}
+.bq-finn{border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin:0;min-width:44px;min-height:44px;width:clamp(44px,5%,53px);cursor:pointer;display:grid;place-items:end center;border-radius:45%;-webkit-appearance:none;appearance:none}
+.bq-finn>span{width:84%;display:block}.bq-explorer svg,.bq-finn svg,.bq-map-avatar svg{display:block;width:100%;height:auto;overflow:visible}
+.bq-head,.bq-fox-head,.bq-tail,.bq-person,.bq-leg,.bq-arm,.bq-eyes{transform-box:fill-box}
+.bq-head{transform-origin:center bottom;animation:bqLook 5.4s ease-in-out infinite}
+.bq-tail{transform-origin:20% 70%;animation:bqTail 2.1s ease-in-out infinite}
+.bq-eyes{transform-origin:center;animation:bqBlink 6s linear infinite}
+.bq-explorer.walking .bq-person,.bq-finn.walking .bq-fox-body{animation:bqWalk .28s ease-in-out infinite}
+.bq-explorer.walking .bq-leg,.bq-explorer.walking .bq-arm{transform-origin:center top;animation:bqStride .32s ease-in-out infinite alternate}
+.bq-explorer.walking .second{animation-direction:alternate-reverse}
+.bq-finn.talking .bq-fox-head{transform-origin:center bottom;animation:bqTalk .28s ease-in-out infinite alternate}
+.bq-weather{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bq-weather .smoke{position:absolute;left:14.5%;top:35%;width:2.4%;height:3.5%;background:radial-gradient(ellipse,#fffdf2b8 15%,#fffaf344 58%,transparent 76%);border-radius:50%;animation:bqSmoke 5s ease-out infinite}
+.bq-weather .s2{animation-delay:-1.6s}.bq-weather .s3{animation-delay:-3.4s}
+.bq-weather .ripple{position:absolute;width:5%;height:1.1%;border-top:2px solid #ffffebc4;border-radius:50%;animation:bqRipple 4s ease infinite;left:41%;top:94%}
+.bq-weather .r2{left:8%;top:93%;animation-delay:-1.4s}.bq-weather .r3{left:96%;top:74%;animation-delay:-2.5s}
+.bq-bird{position:absolute;top:8%;left:7%;width:13px;height:6px;filter:drop-shadow(0 3px 2px #2e5f7066);animation:bqGlide 19s linear infinite}
+.bq-bird:before,.bq-bird:after{content:"";position:absolute;width:8px;height:4px;transform:rotate(17deg);border-radius:60% 50% 0 60%;background:#fffbdf}
+.bq-bird:after{left:6px;transform:rotate(-20deg)}.bq-bird.bird2{top:10%;left:5%;animation-delay:-1s}
+.bq-waymarker{position:absolute;pointer-events:none;width:3.2%;aspect-ratio:2.4;border:2px solid #fff9a9;box-shadow:0 0 0 2px #237c68a6;border-radius:50%;transform:translate(-50%,-50%);opacity:0}
+.bq-waymarker.active{animation:bqMark .9s ease-out}
+.bq-map-legend{display:flex;gap:10px;align-items:center;padding:8px 14px;background:linear-gradient(90deg,#fff5dc,#fffbee);border-top:1px solid #bdd0ac;font-size:.92rem;text-align:left}
+.bq-map-avatar{border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#dbe9c7;width:41px;height:41px;flex:none}
+.bq-map-avatar svg{width:88%}.bq-map-legend strong{display:block;line-height:1.2;color:#225d54;font-size:.8rem;font-weight:800}
+.bq-map-legend .bq-map-line{margin:1px 0;line-height:1.35;color:#314741;font-size:inherit}
+.bq-map-legend .bq-rehear{margin-left:auto;display:grid;place-items:center;width:44px;min-width:44px;height:44px;border-radius:50%;background:#fffdf2;border:1px solid #c7cfb6;box-shadow:none;color:#2b665c;padding:10px;cursor:pointer}
+.bq-rehear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes bqLook{0%,30%,64%,100%{transform:rotate(0)}40%,57%{transform:rotate(-4deg)}}
+@keyframes bqTail{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(10deg)}}
+@keyframes bqBlink{0%,46%,49%,100%{transform:scaleY(1)}47.6%{transform:scaleY(.08)}}
+@keyframes bqWalk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes bqStride{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}
+@keyframes bqTalk{to{transform:translateY(-2px) rotate(3deg)}}
+@keyframes bqSmoke{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.85}100%{opacity:0;transform:translate(-90%,-190%) scale(1.5)}}
+@keyframes bqRipple{0%,100%{opacity:0;transform:scaleX(.4)}50%{opacity:.8;transform:scaleX(1.25)}}
+@keyframes bqGlide{0%{opacity:0;transform:translate(0,0)}8%{opacity:.95}88%{opacity:.82}100%{opacity:0;transform:translate(350%,-115%)}}
+@keyframes bqMark{0%{opacity:0;scale:.7}30%{opacity:1}100%{opacity:0;scale:1.2}}
+@media(max-width:520px){.bq-atlas{border-radius:16px}.bq-map-stop>span{padding:4px 5px;gap:3px;border-radius:6px;font-size:clamp(.62rem,2.55vw,.74rem)}.bq-map-stop i{width:4px;height:4px}.bq-map-legend{padding:6px 8px;gap:7px;font-size:.8rem}.bq-map-avatar{width:34px;height:34px}.bq-finn>span{width:66%}}
+@media(prefers-reduced-motion:reduce){.bq-atlas *,.bq-atlas *:before,.bq-atlas *:after{animation:none!important;transition:none!important}}
+html.reduce-motion .bq-atlas *,body.reduce-motion .bq-atlas *{animation:none!important;transition:none!important}
+.bq-chest{appearance:none;position:absolute;left:61%;top:58%;transform:translate(-50%,-50%);background:none!important;box-shadow:none!important;border:0!important;margin:0;padding:0!important;width:5%;min-width:44px;min-height:44px;z-index:3;cursor:pointer;display:grid;place-items:center}
+.bq-chest svg{width:78%;max-width:48px;filter:drop-shadow(0 1px 1px #ffefb685);overflow:visible}
+.bq-chest-lid{transition:transform .35s ease;transform-box:fill-box;transform-origin:50% 10%}
+.bq-chest[aria-expanded=true] .bq-chest-lid{transform:translateY(-8px) rotate(-14deg)}
+@media(max-width:520px){.bq-chest svg{width:58%}}
+.bq-atlas.calm *,.bq-atlas.calm *:before,.bq-atlas.calm *:after{animation:none!important;transition:none!important}
+.bq-canopy{position:absolute;inset:0;background:url(./assets/island.webp) center/100% 100%;clip-path:polygon(2.8% 18%,3% 13.2%,4.5% 9.7%,7.9% 8.5%,8.2% 6.6%,11.7% 6.1%,14.2% 7%,14.8% 10%,16.4% 11.8%,15.7% 16%,13.7% 18.4%,14.4% 20.1%,11% 20.8%,8.6% 19.8%,6.3% 20.7%,4.8% 19.6%);transform-origin:10% 24%;animation:bqWind 6.7s ease-in-out infinite}
+.bq-cloud-shade{position:absolute;inset:-8% -15%;background:radial-gradient(ellipse at 5% 65%,#56828c26 1%,transparent 14%),radial-gradient(ellipse at 0% 60%,#56828c1c 1%,transparent 9%);animation:bqCloudShade 25s linear infinite}
+.bq-falls{position:absolute;left:94%;top:62%;width:2%;height:7%;background:repeating-linear-gradient(155deg,transparent 0 5px,#ddffffa3 7px,transparent 10px);opacity:.53;border-radius:65% 0 75% 0;animation:bqCascade 2s linear infinite}
+@keyframes bqWind{0%,100%{transform:rotate(-.28deg)}52%{transform:rotate(.8deg)}}
+@keyframes bqCloudShade{0%{opacity:0;transform:translateX(-6%)}10%{opacity:.9}80%{opacity:.72}100%{opacity:0;transform:translateX(95%)}}
+@keyframes bqCascade{to{background-position:0 20px}}
+/* The companion scene stages a large pet; the map uses the same sprite as an inline figure. */
+.bq-atlas .bq-finn svg.cq-critter,.bq-atlas .bq-map-avatar svg.cq-critter{position:static;inset:auto;transform:none;max-width:100%;width:100%;height:auto;pointer-events:none;margin:0;animation:none;z-index:auto}

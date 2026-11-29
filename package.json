@@ -1,0 +1,14 @@
+{
+  "name": "brain-quest-islands",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "playwright test",
+    "build:offline": "node tools/precache.mjs",
+    "check:offline": "node tools/precache.mjs --check",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {"@playwright/test": "1.56.1"}
+}
