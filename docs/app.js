@@ -16,6 +16,8 @@ import './pwa.js';
 
 const state=load(),child=()=>state.profiles[state.active],audio=makeAudio(child);
 const main=document.querySelector('#screen'),mast=document.querySelector('#mast'),notice=document.querySelector('#notice');
+const phoneLayout=window.matchMedia('(max-width:760px)');
+const phoneNavigation=document.getElementById('phone-navigation');
 let page='play',cleanup,epoch=0,hintProvider,filter='all',pendingUpdate,storageFailed=false;
 const subjectLabel={math:'Math',science:'Science',english:'Reading',logic:'Puzzles'};
 const covers={bakery:'cookie',harbor:'penguin',orchard:'apple',greenhouse:'apple',castle:'dragon',market:'cookie',workshop:'island'};
@@ -52,12 +54,23 @@ function save(){
  return false;
 }
 window.addEventListener('storage',event=>{if(event.key===SAVE_KEY)syncFromStorage()});
-function reset(name){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop();page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
+function reset(name){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop();page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
+function placeNavigation(nav){
+ if(!nav)return;
+ if(phoneLayout.matches&&page!=='arrival')phoneNavigation.replaceChildren(nav);
+ else{
+   mast.querySelector('.brand').after(nav);
+   phoneNavigation.replaceChildren();
+ }
+}
+phoneLayout.addEventListener('change',()=>placeNavigation(document.querySelector('.main-nav')));
 function header(){
  const p=child(),active=['world','pet','parents'].includes(page)?page:'play';
  mast.innerHTML='<div class="mast-inner"><button class="brand" data-home aria-label="Brain Quest, back to map">'+brandMark+'Brain Quest</button><nav class="main-nav" aria-label="Main navigation">'+[['play','map','Play'],['world','world','My World'],['pet','pet','My Pet'],['parents','parents','Parents']].map(([id,i,label])=>'<button data-nav="'+id+'" aria-current="'+(id===active?'page':'false')+'">'+icon(i)+'<span>'+label+'</span></button>').join('')+'</nav><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',20)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice title="'+(p.voice?'Mute narration':'Enable narration')+'" aria-label="'+(p.voice?'Mute narration':'Enable narration')+'">'+icon(p.voice?'sound':'mute')+'</button></div></div>';
  mast.querySelector('[data-home]').onclick=home;
- mast.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));
+ const nav=mast.querySelector('.main-nav');
+ nav.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));
+ placeNavigation(nav);
  mast.querySelector('[data-voice]').onclick=()=>{p.voice=!p.voice;if(!p.voice)audio.cancel();save();header()};
 }
 function bar(extra=''){return '<div class="shellbar"><button class="back-btn" data-back>'+icon('back',17)+' Back to Map</button>'+extra+'</div>'}
