@@ -32,11 +32,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {project: phone-chromium, engine: chromium}
-          - {project: tablet-chromium, engine: chromium}
-          - {project: desktop-chromium, engine: chromium}
-          - {project: phone-webkit, engine: webkit}
-          - {project: tablet-webkit, engine: webkit}
+          - {project: phone-chromium, engine: chromium, workers: 3}
+          - {project: tablet-chromium, engine: chromium, workers: 3}
+          - {project: desktop-chromium, engine: chromium, workers: 3}
+          - {project: phone-webkit, engine: webkit, workers: 1}
+          - {project: tablet-webkit, engine: webkit, workers: 1}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +45,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
-      - run: npm run test:browser -- --project=${{ matrix.project }}
+      - run: npm run test:browser -- --project=${{ matrix.project }} --workers=${{ matrix.workers }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
