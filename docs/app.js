@@ -65,9 +65,10 @@ function placeNavigation(nav){
 }
 phoneLayout.addEventListener('change',()=>placeNavigation(document.querySelector('.main-nav')));
 function header(){
- const p=child(),active=['world','pet','parents'].includes(page)?page:'play';
- mast.innerHTML='<div class="mast-inner"><button class="brand" data-home aria-label="Brain Quest, back to map">'+brandMark+'Brain Quest</button><nav class="main-nav" aria-label="Main navigation">'+[['play','map','Play'],['world','world','My World'],['pet','pet','My Pet'],['parents','parents','Parents']].map(([id,i,label])=>'<button data-nav="'+id+'" aria-current="'+(id===active?'page':'false')+'">'+icon(i)+'<span>'+label+'</span></button>').join('')+'</nav><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',20)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice title="'+(p.voice?'Mute narration':'Enable narration')+'" aria-label="'+(p.voice?'Mute narration':'Enable narration')+'">'+icon(p.voice?'sound':'mute')+'</button></div></div>';
+ const p=child(),active=['world','pet','shop','parents'].includes(page)?page:'play';
+ mast.innerHTML='<div class="mast-inner"><button class="brand" data-home aria-label="Brain Quest, back to map">'+brandMark+'Brain Quest</button><nav class="main-nav" aria-label="Main navigation">'+[['play','map','Explore'],['pet','pet','My Pet'],['world','world','My Town'],['shop','star','Shop']].map(([id,i,label])=>'<button data-nav="'+id+'" aria-current="'+(id===active?'page':'false')+'">'+icon(i)+'<span>'+label+'</span></button>').join('')+'</nav><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',20)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice title="'+(p.voice?'Mute narration':'Enable narration')+'" aria-label="'+(p.voice?'Mute narration':'Enable narration')+'">'+icon(p.voice?'sound':'mute')+'</button><button class="parent-shortcut" data-nav="parents" aria-label="Parents">'+icon('parents',18)+'</button></div></div>';
  mast.querySelector('[data-home]').onclick=home;
+ mast.querySelector('[data-nav="parents"]').onclick=parents;
  const nav=mast.querySelector('.main-nav');
  nav.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>navigate(b.dataset.nav));
  placeNavigation(nav);
@@ -84,15 +85,22 @@ function navigate(name){
  if(name==='play')return home();
  if(name==='world')return villagePage();
  if(name==='pet')return petPage();
+ if(name==='shop')return petPage('shop');
  parents();
+}
+function chooseSound(enabled){
+ const p=child();p.soundChoice5=enabled?'enabled':'quiet';
+ p.voice=enabled;p.music=enabled;p.sfx=enabled;save();
+ if(enabled){audio.activate();audio.sound('collect')}else audio.stop();
+ header();
 }
 function onboarding(){
  reset('arrival');
- cleanup=renderOnboarding(main,child(),{save,say:audio.say,sound:audio.sound,parents,complete:()=>{save();home()}});
+ cleanup=renderOnboarding(main,child(),{save,chooseSound,say:audio.say,sound:audio.sound,parents,complete:()=>{save();home()}});
 }
 function parents(){
  reset('parents');main.innerHTML=bar()+'<div id="community"></div>';bindBack();
- cleanup=renderCommunity(main.querySelector('#community'),'parents',state,{refresh,settingsChanged:refresh,save,onboarding,play:begin,say:audio.say,sound:audio.sound});
+ cleanup=renderCommunity(main.querySelector('#community'),'parents',state,{refresh,settingsChanged:refresh,audio,save,onboarding,play:begin,say:audio.say,sound:audio.sound});
 }
 function townAPI(){
  return {home,play:begin,pet:petPage,book:books,daily:dailyPage,world:villagePage,destination,save:()=>{save();header()},changed:refresh,say:audio.say,sound:audio.sound,location:audio.location};
@@ -102,7 +110,7 @@ function villagePage(){
  cleanup=renderVillage4(main.querySelector('#town'),child(),townAPI(),{mode:'world'});
 }
 function petPage(view='pet'){
- reset('pet');main.innerHTML=bar()+'<div id="pet-care"></div>';bindBack();audio.location(view==='shop'||view==='fashion'?'market':'orchard');
+ reset(view==='shop'?'shop':'pet');main.innerHTML=bar()+'<div id="pet-care"></div>';bindBack();audio.location(view==='shop'||view==='fashion'?'market':'orchard');
  cleanup=renderPet4(main.querySelector('#pet-care'),child(),{...townAPI(),go:where=>where==='world'?villagePage():petPage(where),changed:header,walk:villagePage},view);
 }
 function books(){
@@ -128,10 +136,12 @@ function home(){
  reset('play');const p=child(),day=getDaily(p);
  const title=p.name==='Explorer'?'My Adventure World':esc(p.name)+'’s village';
  const resume=p.round&&!p.round.completed&&games[p.round.id]&&!p.round.schedule&&!p.round.slot?.startsWith('route:');
- main.innerHTML='<div class="town-heading"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button></div><div id="town"></div><div class="play-trail">'+
+ main.innerHTML='<div class="town-heading island-welcome"><img class="welcome-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button></div>'+(p.soundChoice5?'':'<div class="sound-welcome"><button data-enable-sound>Enable Sound &amp; Play</button><button data-quiet-play>Keep my settings</button></div>')+'<div id="town"></div><div class="play-trail">'+
   (resume?'<button class="soft-btn" data-resume>Resume '+esc(missions[p.round.id].title)+'</button>':'')+
   '<button id="start-adventure">'+icon('play',17)+(validRoute(p)?'Resume Adventure':'Quick Adventure')+'</button><button data-all>'+icon('compass',19)+' All missions</button><button data-books>'+icon('book',19)+' Story library</button><button data-legacy-map>'+icon('map',19)+' Adventure Island</button></div>';
  cleanup=renderVillage4(main.querySelector('#town'),p,townAPI(),{mode:'play'});
+ main.querySelector('[data-enable-sound]')?.addEventListener('click',()=>{chooseSound(true);main.querySelector('.sound-welcome').remove()});
+ main.querySelector('[data-quiet-play]')?.addEventListener('click',()=>{p.soundChoice5='saved';save();main.querySelector('.sound-welcome').remove()});
  main.querySelector('#start-daily').onclick=dailyPage;main.querySelector('#start-adventure').onclick=startAdventure;
  main.querySelector('[data-resume]')?.addEventListener('click',()=>mission());main.querySelector('[data-all]').onclick=gallery;
  main.querySelector('[data-books]').onclick=books;main.querySelector('[data-legacy-map]').onclick=legacyMap;audio.location('market');save();
@@ -144,7 +154,7 @@ function legacyMap(){
 function missionArt(id){
  const covers4={supplies:'supply-counter4.webp',cookie:'cookie-workshop.webp',penguin:'penguin-cove.webp',apple:'picnic-orchard.webp',plant:'greenhouse-lab.webp',nonfiction:'tide-pool.webp',story:'dragon-glade.webp',bridge:'lantern-bridge.webp'};
  if(covers4[id])return './assets/'+covers4[id];
- if(missions[id].book||['gardenbook','reefbook','marsbook','bakerybook'].includes(id))return chapterImage(id,0);
+ if(missions[id].book||['birthdaybook','gardenbook','reefbook','marsbook','bakerybook'].includes(id))return chapterImage(id,0);
  return imageFor(covers[missions[id].place]);
 }
 function listItem(id){const m=missions[id];return '<button class="list-item" data-game="'+id+'"><img loading="lazy" alt="" src="'+missionArt(id)+'"><span class="list-info">'+m.title+'<small>'+m.invite+'</small></span>'+icon('chevron',16)+'</button>'}
@@ -187,7 +197,7 @@ function mission(){
  bindBack();audio.location(m.place);
  const valid=()=>page==='mission'&&epoch===stamp&&p.round?.uid===r.uid&&!r.completed;
  let last=m.invite;
- function speak(txt,boundary,voiceRole){if(valid()){last=txt;audio.say(txt,boundary,voiceRole)}}
+ function speak(txt,boundary,voiceRole,manual=false){if(valid()){last=txt;if(p.audio5?.auto!==false||manual)audio.say(txt,boundary,voiceRole)}}
  const helpUsed=()=>{if(valid()){r.hints++;save()}};
  const ctx={root:main.querySelector('#gameplay'),id:r.id,grade:r.grade,level:r.level,seed:r.seed,table:r.table,draft:r.draft,source:r.source,profile:p,
    save(obj){if(valid()){r.draft={...r.draft,...obj};save()}},
@@ -195,8 +205,8 @@ function mission(){
    hint(fn){hintProvider=fn},mistake(text){if(valid()){r.errors++;showFeedback(text);audio.sound('retry');speak(text);save()}},
    complete(why){if(!valid())return;r.why=String(why||'Discovery saved.');const reward=finishRound(p,r);if(reward.awarded){creditPetAdventure(p,r.uid);const project=completeDailyStop(p,r);r.project=project;r.reward={...reward,stars:reward.stars+(project?.bonus||0),unlocks:[...reward.unlocks,...(project?.unlocks||[])]}}save();result(true)}
  };
- main.querySelector('#pip-hint').onclick=()=>{helpUsed();const text=hintProvider?.(r.hints)||m.invite;showFeedback(text);speak(text)};
- main.querySelector('#listen').onclick=()=>{if(!p.voice)return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');if(!audio.hasVoice())return showFeedback('For narration, choose an installed English voice in your device settings.');speak(last)};
+ main.querySelector('#pip-hint').onclick=()=>{helpUsed();const text=hintProvider?.(r.hints)||m.invite;showFeedback(text);speak(text,undefined,'guide',true)};
+ main.querySelector('#listen').onclick=()=>{if(!p.voice)return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');audio.activate();audio.say(last)};
  main.querySelector('#pause').onclick=e=>{const paused=audio.pause();e.currentTarget.setAttribute('aria-label',paused?'Resume narration':'Pause narration');e.currentTarget.innerHTML=icon(paused?'play':'pause',15)};
  main.querySelector('#stop-speech').onclick=audio.cancel;
  games[r.id]().then(render=>{
@@ -218,7 +228,7 @@ function result(fresh=false){
  if(last){settle()} // Arriving at the ending completes the itinerary once, even if the child closes the game.
  main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage();if(trip&&!last){trip.index++;save();startAdventure()}else home()};
  main.querySelector('#visit-island').onclick=villagePage;main.querySelector('#visit-store').onclick=()=>petPage('shop');
- if(fresh){audio.sound('success');audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
+ if(fresh){audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
 }
 function starFlight(){
  const a=main.querySelector('.award')?.getBoundingClientRect(),b=mast.querySelector('.stars')?.getBoundingClientRect();if(!a||!b)return;

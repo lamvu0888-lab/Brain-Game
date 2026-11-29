@@ -15,7 +15,9 @@ The game includes original programmatic vector drawings of its explorer, fox and
 
 The bundled Bricolage Grotesque font is by the Bricolage Grotesque Project Authors and is distributed under the SIL Open Font License 1.1. The included copy is a character subset. [Font license](docs/assets/FONT-LICENSE.txt) · [Font project](https://github.com/ateliertriay/bricolage)
 
-The game generates its musical motifs and effects in the browser using Web Audio oscillators. Dialogues use speech synthesis provided by the device. Voice recordings are not redistributed.
+The 5.0 release bundles its island waltz, stylized animal calls and interaction cues as original MP3 compositions. The fixed English dialogue and math phrase bank were rendered from the game's own text with CMU Flite at build time. The downloadable game contains rendered recordings. Flite itself is a build tool, and its upstream attribution is included in [Flite acknowledgements](releases/5.0/Flite-copyright.txt). The generator is `tools/build-audio5.py`. Installed device voices are also supported.
+
+The eight images under `docs/assets/island5` were generated for Brain Quest. The birthday book, seaside studio, mini golf, pizzeria, market, greenhouse, Word Monster and coastal welcome scene use this original artwork. Screenshots in `releases/5.0` show the game in a browser with fictional demo progress. The development request’s reference screenshots and image-search results are not distributed with the game.
 
 ## Brain Quest 4.0 additions
 

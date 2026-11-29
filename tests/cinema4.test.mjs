@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {cinemaBooks,cinemaCatalog,chapterImage,readingQuestions,supportWords} from '../docs/cinema4-data.js';
 import {checkResponse,cinemaGames} from '../docs/cinema4.js';
 
-test('the four original illustrated books have complete chapters, vocabulary and supported comprehension formats',async()=>{
- const ids=Object.keys(cinemaBooks);assert.equal(ids.length,4);
+test('the five original illustrated books have complete chapters, vocabulary and supported comprehension formats',async()=>{
+ const ids=Object.keys(cinemaBooks);assert.equal(ids.length,5);
  const kinds=new Set();
  for(const id of ids){
    const book=cinemaBooks[id],words=book.pages.map(p=>p.text).join(' ').split(/\s+/);

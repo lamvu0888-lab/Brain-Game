@@ -5,9 +5,9 @@ import {themes,projects,subjects,itemNames} from './daily-content4.js';
 const durations=[10,15,20,30,45], subjectIds=Object.keys(subjects);
 const defaultWeights={math:40,science:25,english:25,logic:10};
 const factorTasks=new Set(['array','cookie','penguin','boxes','supplies']);
-const books=new Set(['story','nonfiction','gardenbook','reefbook','marsbook','bakerybook']);
-const extraBooks=['bakerybook','reefbook','gardenbook','marsbook'];
-const newBookLines=['Read how the bakery divided its orders for the big day.','Follow a reef rescue for the wildlife desk.','Discover how an explorer restored a forgotten garden.','Read the rover crew’s mission log before the star fair.'];
+const books=new Set(['story','nonfiction','gardenbook','reefbook','marsbook','bakerybook','birthdaybook']);
+const extraBooks=['bakerybook','reefbook','gardenbook','marsbook','birthdaybook'];
+const newBookLines=['Read how the bakery divided its orders for the big day.','Follow a reef rescue for the wildlife desk.','Discover how an explorer restored a forgotten garden.','Read the rover crew’s mission log before the star fair.','Read the invitation and follow its clues to the birthday table.'];
 const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const number=(n,lo,hi,fallback)=>Number.isInteger(n)&&n>=lo&&n<=hi?n:fallback;
 const pad=n=>String(n).padStart(2,'0');
@@ -116,7 +116,7 @@ function selected(p,settings,theme,date) {
 function describe(plan,theme,p,rest=false) {
   const done=plan.stops.filter(x=>x.done).length;
   return {...plan,title:theme.title,intro:theme.intro,end:theme.end,host:theme.host,item:theme.item,
-    itemName:itemNames[theme.item],image:'./assets/daily4/'+theme.id+'.webp',done,
+    itemName:itemNames[theme.item],image:theme.id==='birthday'?'./assets/island5/birthday.webp':'./assets/daily4/'+theme.id+'.webp',done,
     finished:done===plan.stops.length,rest,next:plan.stops.findIndex(s=>!s.done),bonusEnabled:dailySettings(p).bonus};
 }
 function snapshot(plan,type) {
@@ -148,7 +148,9 @@ export function getDaily(p,now=Date.now()){
       archive(c.days,c.day.date,snapshot(c.day,'daily'),370);
       if(c.day.date!==date)for(const k of Object.keys(p.paused||{}))if(k.startsWith('daily:'))delete p.paused[k];
     }
-    const theme=themes[((serial(date)+hash(p.uid||'')%4)%themes.length+themes.length)%themes.length];
+    // Older day keys keep the four-theme calendar used when those plans were authored.
+    const count=date<'2026-11-29'?4:themes.length;
+    const theme=themes[((serial(date)+hash(p.uid||'')%4)%count+count)%count];
     const stops=selected(p,s,theme,date);
     c.day={date,theme:theme.id,title:theme.title,duration:s.duration,stops,revision:number(c.nextRevision,0,Number.MAX_SAFE_INTEGER-1,0)+1,rest,bonus:0};
     c.nextRevision=c.day.revision;

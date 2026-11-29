@@ -1,18 +1,24 @@
-# Brain Quest 4.0 · My Adventure World
+# Brain Quest 5.0 · My Adventure World
 
 [Play on Adventure Island](https://lamvu0888-lab.github.io/Brain-Game/)
 
 A first-time explorer gives a nickname, chooses a character, adopts and names a pet, then takes a little walk to a starter home. Returning 3.0 explorers go straight to town with their existing stars and learning records. To experience adoption with a fresh explorer, open **Parents → Explorers → New explorer → Add**. To change your existing explorer’s character or starter house, choose **Parents → Manage profile and backups → Revisit explorer setup**.
 
+## Sound on iPhone and iPad
+
+On first launch, enter a nickname and tap **Enable Sound & Play**. Returning players can use the same button above the town map, or keep their earlier preferences. In **Parents → Sound and motion**, test the voice, island music and reward effect separately. If you hear silence, use **Restart Audio Engine** and compare the reported state and last playback error. The device’s media volume, Silent Mode and selected Bluetooth or AirPlay output also affect what reaches the listener. An installed update can be applied from the village without clearing website data.
+
+New in this version are a birthday invitation story, grocery and topping drags, furniture placement, a drawing studio with saved pictures, and mini golf in Play Park. [Release notes, screenshots and rollback](releases/5.0/README.md).
+
 ## What to try first
 
 1. Open **My Pet**. Stroke your companion, tap its nose, give it a drink or head to the playground for fetch. Care and play are free.
-2. Tap **Play → My Daily Adventure**. Each stop gives the village a reason to practice a skill. You can put the game down between stops or leave an unfinished activity and resume it later.
+2. Tap **Explore → My Daily Adventure**. Each stop gives the village a reason to practice a skill. You can put the game down between stops or leave an unfinished activity and resume it later.
 3. After two regular missions, visit the pet shop with your 20 stars. Preview a ball, buy it, and try it in the playground. Choose a savings goal for something bigger.
-4. Visit **My World → Build & decorate**. Place a piece in your meadow, move it, or enter your house to arrange furniture. Functional buildings connect to activities. The mission directory remains open to every explorer.
-5. Open the **Story library** on Play. Try *The Secret of the Forgotten Garden*, turn the pages at your own pace, then look back through the story to support your answers.
+4. Visit **My Town → My land → Build & decorate**. Place a piece in your meadow, move it, or enter your house to arrange furniture. Functional buildings connect to activities. The mission directory remains open to every explorer.
+5. Open the **Story library** on Explore. Try *The Secret of the Forgotten Garden*, turn the pages at your own pace, then look back through the story to support your answers.
 
-**Back to Map**, the **Brain Quest** compass and the **Play** tab return to the village. **Adventure Island** on the Play screen opens the earlier seven-destination island.
+**Back to Map**, the **Brain Quest** compass and the **Explore** tab return to the village. **Adventure Island** on the Explore screen opens the earlier seven-destination island.
 
 ## Family settings
 

@@ -101,7 +101,7 @@ export function clearPlot(p,lot){
  delete t.lots[lot];mirror(p);return true;
 }
 export function resetVillageLayout(p){
- const t=ensureTown(p);t.district='meadow';t.lots={4:'cottage'};t.rooms={1:'chair'};mirror(p);
+ const t=ensureTown(p);t.district='meadow';t.facing={};t.lots={4:'cottage'};t.rooms={1:'chair'};mirror(p);
 }
 export const resetVillage4=resetVillageLayout;
 export function furnitureOwned(p,key,petOwned=[]){
@@ -157,4 +157,15 @@ export function walkPath(start,end){
  }
  const path=[e.position];for(let n='end';prev[n];){n=prev[n];path.unshift(points[n]);}
  return path.filter((v,i,a)=>!i||dist(v,a[i-1])>.001);
+}
+
+export function layoutSnapshot(p){
+ const t=ensureTown(p);
+ return {lots:{...t.lots},rooms:{...t.rooms},facing:{...t.facing}};
+}
+export function restoreLayout(p,snapshot){
+ if(!snapshot)return false;
+ const t=ensureTown(p);
+ t.lots={...snapshot.lots};t.rooms={...snapshot.rooms};t.facing={...snapshot.facing};
+ mirror(p);return true;
 }

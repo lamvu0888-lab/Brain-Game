@@ -61,7 +61,7 @@ function tiles(ctx,isSentence) {
     const used=Array.isArray(s.used)?s.used:[];
     const output=used.map(i=>bank[i]?.s||'');
     const prompt=isSentence?'Couple the word cars to build a sentence.':'Feed Mallow the letters that spell this picture.';
-    return `<div class="rd-scene ${isSentence?'rd-rail':'rd-meadow'}"><div class="rd-cloud"></div><div class="rd-hill"></div><div class="rd-hill two"></div><div class="rd-witness ${isSentence?'engine':'monster'}" data-drop>${art(isSentence?'train':'monster',isSentence?'Island engine':'Mallow the green word monster')}</div>${isSentence?'':`<div class="rd-picture">${art(word,word)}</div>`}<div class="rd-floor"></div></div>
+    return `<div class="rd-scene ${!isSentence?"word-library":""} ${isSentence?'rd-rail':'rd-meadow'}"><div class="rd-cloud"></div><div class="rd-hill"></div><div class="rd-hill two"></div><div class="rd-witness ${isSentence?'engine':'monster'}" data-drop>${art(isSentence?'train':'monster',isSentence?'Island engine':'Mallow the green word monster')}</div>${isSentence?'':`<div class="rd-picture">${art(word,word)}</div>`}<div class="rd-floor"></div></div>
     <p class="rd-task">${prompt}</p>
     <div class="rd-answerline ${isSentence?'cars':''}" data-drop aria-label="Your answer">${target.map((t,i)=>`<span class="${i<output.length?'filled':''}">${output[i]||'&nbsp;'}</span>`).join('')}</div>
     <div class="rd-tiles">${bank.map((t,i)=>button('t'+i,t.s,'rd-tile',`data-drag="true" aria-label="Add ${t.s}" ${used.includes(i)?'disabled':''}`)).join('')}</div>
@@ -69,7 +69,7 @@ function tiles(ctx,isSentence) {
   },(id,el,c)=>{
     const used=c.state.used||[];
     if(/^t\d+$/.test(id)){let i=+id.slice(1);if(!bank[i]||used.includes(i)||used.length>=target.length)return;transfer(el,c.root.querySelector('[data-drop]'),bank[i].s);c.save({used:[...used,i]});ctx.sound('tap');c.draw()}
-    else if(id==='listen')ctx.say(isSentence?sentence:word+'. '+meaning);
+    else if(id==='listen')ctx.say(isSentence?sentence:word+'. '+meaning,undefined,'guide',true);
     else if(id==='undo'){c.save({used:used.slice(0,-1)});c.draw()}
     else if(id==='check'){
       if(used.length===target.length&&used.every((i,j)=>bank[i].s===target[j])){c.done(isSentence?'All aboard! '+sentence:word.toUpperCase()+'! '+example)}
@@ -95,7 +95,7 @@ function shelf(ctx,defaultBook) {
         const start=+piece.dataset.offset,end=start+piece.textContent.length;
         piece.classList.toggle('spoken',start<index+(length||1)&&end>index);
       }
-    })
+    },'narrator',override)
   };
   const passage=(txt)=>{
     let off=0;
@@ -222,7 +222,7 @@ function hunt(ctx){
     return `<p class="rd-task">${target[1]}</p><div class="rd-hunt"><div class="rd-glow"></div>${items.map(([obj],i)=>`<button type="button" class="rd-hidden-object" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-rd="pick${i}" aria-label="${obj}" ${marks.slice(0,s.found).includes(i)?'disabled':''}>${art(obj)}</button>`).join('')}</div><div class="rd-actions">${button('hear','Hear the clue')}<span class="rd-label">${s.found} of ${count} clues</span></div>${note()}`;
   },(id,el,c)=>{
     const index=c.state.found,[name,clue]=items[marks[index]];
-    if(id==='hear'){ctx.say(clue);return}
+    if(id==='hear'){ctx.say(clue,undefined,'guide',true);return}
     if(+id.slice(4)!==marks[index]){ctx.mistake('Look for a different object. '+clue);c.announce(clue);return}
     ctx.sound('collect');if(index+1===count){c.done('You followed the clues and found the '+name+'!');return}
     c.save({found:index+1});c.draw();c.announce('Found the '+name+'!');
@@ -287,7 +287,7 @@ function vocab(ctx){
     } else if(id.startsWith('file')){
       if(s.pick===null){c.announce('Choose a word slip first.');return}
       place(s.pick,id.slice(4));
-    } else if(id==='hear')ctx.say(card.scene);
+    } else if(id==='hear')ctx.say(card.scene,undefined,'guide',true);
     else if(id==='seal'){
       const bad=card.tiles.findIndex((t,i)=>s.files[i]!==t.type);
       if(bad===-1){

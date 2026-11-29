@@ -26,6 +26,8 @@ function lessonEvidence(p) {
   }
   return [...map.values()].sort((a,b)=>b.last-a.last);
 }
+import {mountSoundPanel} from "./sound-panel5.js";
+
 export function renderCommunity(root,page,state,api) {
   let p=state.profiles[state.active];
   let mode='visit',selected='cottage',message='',gateOpen=false,celebrate=false;
@@ -96,7 +98,9 @@ export function renderCommunity(root,page,state,api) {
     all('[data-hat]').forEach(b=>b.onclick=()=>{p.hat=b.dataset.hat;save();message='Your explorer cap is saved.';drawPet()});
     all('[data-scarf],[data-jacket]').forEach(b=>b.onclick=()=>{if(b.dataset.scarf)p.petScarf=b.dataset.scarf;else p.outfit=b.dataset.jacket;save();celebrate=false;message='Trail colors saved.';drawPet()});
   }
+  let releasePanel;
   function drawParents(){
+    releasePanel?.();
     if(!gateOpen){
       root.innerHTML=`<section class="cq-page cq-gate">${heading('Parent settings','Grown-ups can adjust the adventure and see learning progress here.')}
       <form class="cq-paper" data-gate><label for="cq-answer">What is 9 × 6?</label>
@@ -134,13 +138,14 @@ export function renderCommunity(root,page,state,api) {
       ${group('Manage profile and backups',manage)}
       ${group('Learning preferences',settings,true)}
       ${group('Math settings',numbers)}
-      ${group('Sound and motion',toggle('voice','Character voices',p.voice)+toggle('sfx','Interaction sounds',p.sfx)+toggle('music','Island music',p.music)+toggle('reducedMotion','Gentle motion',p.reducedMotion))}
+      ${group('Sound and motion',toggle('voice','Character voices',p.voice)+toggle('sfx','Interaction sounds',p.sfx)+toggle('music','Island music',p.music)+toggle('reducedMotion','Gentle motion',p.reducedMotion)+'<div data-sound-panel></div>')}
       ${group('Learning record',records.length?`<p class="cq-note">Independent means completed without a hint or a retry. Each result reflects a particular mission. Consistency requires independent success on more than one day.</p>
         ${due.length?`<p class="cq-recommend"><b>Practice next</b> ${due.map(r=>escapeText(r.skill)+' (grade '+r.grade+')').join(', ')}.</p>`:''}
         <div class="cq-records">${records.map(r=>`<article><div><b>${escapeText(r.skill)}</b><span>Grade ${r.grade} · ${learningStage(r)}</span></div>
         <p>${r.independent} independent / ${r.total} finished · ${r.hints} hints · ${r.attempts} attempts · ${Math.round(100*r.first/r.total)}% first try${r.reading+r.listening?' · '+r.reading+' read / '+r.listening+' listened':''}</p></article>`).join('')}</div>`:'<p>Finish a mission to start a learning record. Previous stars and buildings carry over.</p>',true)}
       ${Object.keys(p.vocabulary).length?group('Vocabulary notebook','<div class="cq-records">'+Object.entries(p.vocabulary).map(([word,v])=>'<article><b>'+escapeText(cap(word))+'</b><p>'+v.independent+' independently spelled / '+v.total+' completions</p></article>').join('')+'</div>'):''}
       <p class="cq-message" aria-live="polite"></p></section>`;
+    releasePanel=mountSoundPanel($('[data-sound-panel]'),p,api.audio,save);
     renderDailyPreferences($('[data-daily-prefs]'),p,save);
     const changedActive=()=>{
       p=state.profiles[state.active];save();api.refresh?.();
@@ -214,7 +219,7 @@ export function renderCommunity(root,page,state,api) {
   }
   function colorButtons(key,current){return Object.entries(outfits).map(([id,label])=>`<button data-${key}="${id}" aria-pressed="${current===id}"><i class="cq-swatch cq-${id}"></i>${label}</button>`).join('');}
   if(page==='world')drawWorld();else if(page==='pet')drawPet();else drawParents();
-  return ()=>{};
+  return ()=>releasePanel?.();
 }
 function meadowScene(){
  return `<svg class="cq-backdrop" viewBox="0 0 600 265" preserveAspectRatio="xMidYMid slice" aria-hidden="true">

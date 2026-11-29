@@ -1,3 +1,4 @@
+import {dragTo} from './touch5.js';
 import {fieldLab} from './field-labs.js';
 import {labOrder, phase, planets, growth, shadowWidth} from './science-model.mjs';
 import {labIllustration, planetPic} from './science-art.js';
@@ -177,10 +178,12 @@ function makeLab(kind,ctx){
    render();
   }
  }
+ const detach=dragTo(root,{source:'[data-lab-action="plant"],[data-lab-action="supply"],[data-lab-action="release"],[data-lab-action="bridge"]',
+   target:'[data-lab-land]',accept:(el,t)=>el.dataset.labAction===t.dataset.labLand,drop:el=>{sound('experiment');act(el.dataset.labAction,el.dataset.value)}});
  const listeners={click:handle,input:adjust,pointerdown:startDrag,pointermove:drag,pointerup:endDrag,pointercancel:endDrag};
  for(const [event,fn] of Object.entries(listeners))root.addEventListener(event,fn);
  ctx.hint(()=>l.hint);render();
- return ()=>{for(const [event,fn] of Object.entries(listeners))root.removeEventListener(event,fn)};
+ return ()=>{detach();for(const [event,fn] of Object.entries(listeners))root.removeEventListener(event,fn)};
 
 }
 export const scienceGames=Object.fromEntries(['plant','animal','water','magnet','float','shadow','circuit','space'].map(k=>[k,ctx=>makeLab(k,ctx)]));

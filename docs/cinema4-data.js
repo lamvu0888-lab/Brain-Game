@@ -7,6 +7,25 @@ const number = (page,prompt,right,why) => ({kind:'number',page,prompt,right,why}
 const events = (page,prompt,steps,why) => ({kind:'order',page,prompt,steps,why});
 const short = (page,prompt,answers,why) => ({kind:'short',page,prompt,answers,why});
 export const cinemaBooks = {
+ birthdaybook:{
+  title:'The Invitation with No Address',theme:'Following directions & friendship',atmosphere:'sun',
+  images:['studio','market','greenhouse','birthday'],
+  invite:'Someone left an invitation in the art studio. Follow its clues to find the party.',
+  glossary:{invitation:'A message asking someone to join an event.',landmark:'A place or object that helps you find your way.',fragrant:'Having a pleasant smell.'},
+  pages:[
+   scene('The folded card','A folded card slid from the paint box. You opened it carefully. The invitation had no address. Instead, someone had drawn three pictures on the back. The first showed a striped awning and a round loaf.','An art desk beside an open window overlooking the waterfront.',85,53,'Paint jars','The card was tucked away with the art supplies.'),
+   scene('The first landmark','At the market, a baker pointed to the second picture. “Those are vines,” she said. You thanked her and tucked the invitation into your pocket. A landmark could be a picture instead of a street name.','Baskets of fruit and bread line the shelves of the village market.',24,64,'Market shelf','The market was the first landmark in the drawing.','shopkeeper'),
+   scene('A fragrant clue','Beyond the greenhouse door, fragrant plants crowded the windows. The last picture showed a flower with pink petals. You looked through the glass. Across the path stood a tree covered in pink blossoms.','A sunlit greenhouse with a row of plant pots beside the window.',70,60,'Plant pots','The pink flower on the card helped you choose the next path.'),
+   scene('An extra chair','Under the tree, your friends were setting the table. One chair was still empty. “We drew the map for you!” they called. You slid the card beside the cake. Next year, you decided, you would draw the invitations.','A birthday cake and chairs under a blossoming tree in the square.',48,56,'Birthday cake','The friends saved a chair for the explorer who followed the map.','child')
+  ],
+  questions:[
+   picture(0,'Where did you find the invitation?',[1,3],'The folded card slid from a paint box in the art studio.'),
+   choice(0,'Why did you need the pictures?','The card had no address.',['The card was torn.','The baker had lost the cake.'],'The pictures showed how to find the party.'),
+   short(2,'What word describes the pleasant smell of the plants?',['fragrant'],'Fragrant describes a pleasant smell.'),
+   events(3,'Follow the invitation in order.',['Find the paint box.','Visit the greenhouse.','Join the party.'],'The pictures led from the art desk to the greenhouse and then to the party.'),
+   choice(3,'Why was one chair empty?','The friends had saved a place for you.',['The baker took a chair away.','Nobody liked cake.'],'Your friends expected you to follow their pictures.')
+  ]
+ },
  gardenbook:{
   title:'The Secret of the Forgotten Garden', theme:'Plants & responsibility', asset:'garden', atmosphere:'sun',
   invite:'Follow a blue ribbon through a garden gate with Mira and Clover.',
@@ -88,17 +107,20 @@ export const cinemaCatalog = Object.fromEntries(Object.entries(cinemaBooks).map(
 export function chapterImage(id,page=0) {
  const b=cinemaBooks[id];
  if(!b || !Number.isInteger(page) || !b.pages[page])throw new RangeError('Unknown story chapter');
+ if(b.images)return './assets/island5/'+b.images[page]+'.webp';
  return './assets/cinema4/'+b.asset+'-'+(page+1)+'.webp';
 }
 export const readingModes=['Read to Me','Read Along','Read by Myself'];
 
 const rememberedDetail={
+ birthdaybook:short(0,"Where was the card hidden?",["paint box","box of paints"],"The card slipped out of the paint box."),
  gardenbook:short(0,'What color ribbon marked the garden gate?',['blue','blue ribbon','the ribbon was blue'],'A blue ribbon fluttered on the gate where Mira stopped.'),
  reefbook:short(1,'What animal was inside the striped shell?',['hermit crab','crab','a little hermit crab'],'A hermit crab carried the striped shell.'),
  marsbook:short(0,'What instrument did Jin carry to the observatory deck?',['telescope','a telescope','his telescope'],'Jin and Aunt Lin used a telescope to study Mars.'),
  bakerybook:short(2,'Which sound let Kit know more people had arrived?',['doorbell','bell','the doorbell rang','the doorbell ringing','a ringing doorbell'],'The doorbell jingled just before the fourth family arrived.')
 };
 const wordBanks={
+ birthdaybook:{fragrant:["fragrant","dull","sturdy"],"paint box":["paint box","market shelf","cake stand"]},
  gardenbook:{patient:['patient','hasty','sleepy'],blue:['blue','red','silver']},
  reefbook:{ribbon:['ribbon','shell','leaf'],'hermit crab':['hermit crab','snail','shrimp']},
  marsbook:{pebble:['pebble','telescope','light'],telescope:['telescope','camera','lamp']},
@@ -114,6 +136,7 @@ export function supportWords(id,item,grade=2,level=2){
 
 // Center and radii of the soft depth mask around a foreground subject, in frame percentages.
 export const foregroundRegions={
+ birthdaybook:[[78,55,18,22],[26,55,17,23],[65,68,18,19],[47,57,19,20]],
  gardenbook:[[28,66,14,26],[15,51,13,22],[23,76,13,12],[24,74,18,17]],
  reefbook:[[39,50,19,27],[45,72,15,13],[44,67,21,28],[60,72,19,18]],
  marsbook:[[42,52,20,32],[54,52,19,29],[36,72,25,17],[46,74,27,25]],

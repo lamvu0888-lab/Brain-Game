@@ -1,3 +1,4 @@
+import {dragTo} from './touch5.js';
 import { orderFor, clockTime } from './math-rules.mjs';
 import { critter,piece,backdrop,orchardTree,pizzaWheel,clockFace } from './math-art.js';
 
@@ -8,7 +9,8 @@ const sum=a=>a.reduce((n,x)=>n+x,0);
 const cap=(n,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(n))?Math.trunc(Number(n)):lo));
 const uniq=(a,n)=>Array.isArray(a)?[...new Set(a.filter(x=>Number.isInteger(x)&&x>=0&&x<n))]:[];
 const action=(key,text,attrs='')=>`<button type="button" class="mm-key" data-act="${key}" ${attrs}>${text}</button>`;
-const token=(type,cls='')=>`<span class="mm-piece ${cls}">${piece(type)}</span>`;
+const edible=type=>['cookie','fish','apple','basket'].includes(type)?'<img class="food-art" src="./assets/supplies4/'+type+'.webp" alt="" draggable="false">':piece(type);
+const token=(type,cls='')=>`<span class="mm-piece ${cls}">${edible(type)}</span>`;
 const button=(key,text)=>`<button type="button" class="mm-submit" data-act="${key}">${text}<span aria-hidden="true"> →</span></button>`;
 const counter=(n,label='')=>`<span class="mm-counter">${n}${label?' '+label:''}</span>`;
 const meter=(value,max)=>`<span class="mm-meter" aria-hidden="true"><i style="width:${100*Math.min(1,value/max)}%"></i></span>`;
@@ -42,7 +44,7 @@ function wireMath(kind,ctx) {
     if(!start||!destination||!Element.prototype.animate||document.body.classList.contains('reduced-motion')||document.documentElement.dataset.motion==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const target=destination.getBoundingClientRect(),startX=start.left+start.width/2-17,startY=start.top+start.height/2-17,
       x=target.left+target.width/2-startX-17,y=target.top+target.height/2-startY-17;
-    const el=document.createElement('span');el.className='mm-fly';el.style.left=startX+'px';el.style.top=startY+'px';el.innerHTML=piece(type);el.ariaHidden='true';document.body.append(el);overlays.add(el);
+    const el=document.createElement('span');el.className='mm-fly';el.style.left=startX+'px';el.style.top=startY+'px';el.innerHTML=edible(type);el.ariaHidden='true';document.body.append(el);overlays.add(el);
     const motion=el.animate([{transform:'translate(0,0) rotate(-15deg) scale(.8)',opacity:.6},{offset:.54,transform:`translate(${x*.52}px,${y*.52-30}px) rotate(10deg) scale(1.2)`,opacity:1},{transform:`translate(${x}px,${y}px) rotate(0) scale(.65)`,opacity:1}],{duration:350,easing:'ease-out'});
     motion.onfinish=()=>{el.remove();overlays.delete(el);};
   }
@@ -50,7 +52,7 @@ function wireMath(kind,ctx) {
     const qty=sum(model.plates), word=peng?'fish':'cookies';
     const stages=model.plates.map((n,i)=>{
       const name=peng?['Pipkin','Waddle','Pebble','Frost','Splash','Skipper','Icecap','Puddle','Flip','Snow','Moss','Pico'][i]:friends[i];
-      return `<button class="mm-guest" data-act="feed" data-i="${i}" aria-label="${model.removing?'Return from':'Give to'} ${name}, ${n} ${word}" ${ready?'disabled':''}><span class="mm-animal ${n===o.each?'mm-pleased':''}">${critter(i,peng,n===o.each)}</span><span class="mm-plate">${peg(Math.min(n,16))}</span><span class="mm-name">${name} <b>${n}</b></span></button>`;
+      return `<button class="mm-guest" data-act="feed" data-i="${i}" aria-label="${model.removing?'Return from':'Give to'} ${name}, ${n} ${word}" ${ready?'disabled':''}><span class="mm-animal ${n===o.each?'mm-pleased':''}"><img src="./assets/pets4/${peng?'penguin':['puppy','rabbit','fox','kitten','panda','dino'][i%6]}${n===o.each?'-happy':''}.webp" alt="" draggable="false"></span><span class="mm-plate">${peg(Math.min(n,16))}</span><span class="mm-name">${name} <b>${n}</b></span></button>`;
     }).join('');
     return `<div class="mm-room ${peng?'mm-polar':'mm-bakery'}"><div class="mm-groupstage" style="--slots:${Math.min(3,o.groups)}">${stages}</div></div>
     <div class="mm-tools"><div class="mm-source" role="img" aria-label="Drag ${word} to a plate, or tap a customer" data-source="food">${token(food)}<div><b>${peng?o.total-qty:qty} ${word}</b><small>${peng?'in the bucket':'on the plates'}</small></div></div>
@@ -61,13 +63,13 @@ function wireMath(kind,ctx) {
   function orchard() {
     const apples=Array.from({length:o.needed+3},(_,i)=>{
       const col=i%5,row=Math.floor(i/5);
-      return `<button type="button" class="mm-fruit ${model.tiles.includes(i)?'mm-picked':''}" style="--x:${19+col*14+Math.sin(i*45)*2}%;--y:${17+row*12+Math.cos(col)*3}%" data-act="pick" data-i="${i}" data-source="apple" aria-label="Pick apple ${i+1}" ${model.tiles.includes(i)?'disabled':''}>${piece('apple')}</button>`;
+      return `<button type="button" class="mm-fruit ${model.tiles.includes(i)?'mm-picked':''}" style="--x:${19+col*14+Math.sin(i*45)*2}%;--y:${17+row*12+Math.cos(col)*3}%" data-act="pick" data-i="${i}" data-source="apple" aria-label="Pick apple ${i+1}" ${model.tiles.includes(i)?'disabled':''}>${edible('apple')}</button>`;
     }).join('');
-    return `<div class="mm-room mm-orchard"><div class="mm-tree">${orchardTree()}${apples}</div><div class="mm-harvest" data-drop="apple">${piece('basket')}<b>${o.start+model.tiles.length-model.gifts} in basket</b></div></div>
+    return `<div class="mm-room mm-orchard"><div class="mm-tree">${orchardTree()}${apples}</div><div class="mm-harvest" data-drop="apple">${edible('basket')}<b>${o.start+model.tiles.length-model.gifts} in basket</b></div></div>
     <div class="mm-tools">${counter(model.tiles.length,'picked')}${action('undo','Put one back',model.tiles.length?'':'disabled')}${o.gift?`${action('gift','Share with Owl',model.gifts>=o.gift||model.tiles.length-model.gifts<1?'disabled':'')}<span>${model.gifts} / ${o.gift} shared</span>`:''}</div>`;
   }
   function pizza() {
-    return `<div class="mm-room mm-kitchen"><div class="mm-pizzaboard">${pizzaWheel(o.slices,model.tiles)}</div></div><div class="mm-tools">${counter(model.tiles.length+' / '+o.slices,'slices topped')}<span>Order <strong>${o.num}/${o.den}</strong> tomato</span></div>`;
+    return `<div class="mm-room mm-kitchen kitchen-pizza"><button type="button" data-chef="topping" class="topping-pot" aria-label="Drag tomatoes to a slice or tap a slice">Tomatoes</button><div class="mm-pizzaboard">${pizzaWheel(o.slices,model.tiles)}</div></div><div class="mm-tools">${counter(model.tiles.length+' / '+o.slices,'slices topped')}<span>Order <strong>${o.num}/${o.den}</strong> tomato</span></div>`;
   }
   function garden() {
     const rows=model.rows,cols=model.columns;
@@ -78,9 +80,9 @@ function wireMath(kind,ctx) {
   }
   function market() {
     const items=Array.from({length:o.qty+1},(_,i)=>{const name=i===0?'bread':'pear',done=model.tiles.includes(i);
-      return `<button class="mm-product ${done?'mm-scanned':''}" data-act="scan" data-i="${i}" ${done?'disabled':''}>${piece(name)}<b>${name==='bread'?'Loaf':'Pear'} · ${i===0?o.bread:o.pear}¢</b><small>${done?'Scanned':'Tap to scan'}</small></button>`;
+      return `<button data-grocery="true" class="mm-product ${done?'mm-scanned':''}" data-act="scan" data-i="${i}" ${done?'disabled':''}>${piece(name)}<b>${name==='bread'?'Loaf':'Pear'} · ${i===0?o.bread:o.pear}¢</b><small>${done?'Scanned':'Tap to scan'}</small></button>`;
     }).join('');
-    return `<div class="mm-room mm-kitchen mm-market"><div class="mm-belt">${items}</div></div>${o.discount?`<p class="mm-instruction">Coupon · ${o.discount}¢ off the bill</p>`:''}
+    return `<div class="mm-room mm-kitchen mm-market"><div class="mm-belt">${items}</div><span class="market-scanner" data-scanner>Scan here</span></div>${o.discount?`<p class="mm-instruction">Coupon · ${o.discount}¢ off the bill</p>`:''}
     <div class="mm-tools">${model.paying?`<div class="mm-spread">${counter(sum(model.coins),o.grade===1?'¢ paid':'¢ change')}<span>Bill <b>${o.cost}¢</b>${o.grade===1?'':' · Paid <b>'+o.tender+'¢</b>'}</span></div><div class="mm-coinrow">${[1,5,10,25].map(n=>action('coin',n+'¢',`data-i="${n}"`)).join('')}${action('takeCoin','Undo coin',model.coins.length?'':'disabled')}</div>`:counter(model.tiles.length+' / '+(o.qty+1),'scanned')}</div>`;
   }
   function construction(){
@@ -185,10 +187,10 @@ function wireMath(kind,ctx) {
     publish();draw();
   }
   function onPointerDown(ev) {
-    if(ready||ev.button!==0)return;
+    if(ready||drag||ev.button!==0)return;
     const el=ev.target.closest('[data-source],[data-dial]');
     if(!el||el.disabled)return;
-    drag={id:ev.pointerId,el,rect:pos(el),x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
+    el.setPointerCapture?.(ev.pointerId);drag={id:ev.pointerId,el,rect:pos(el),x:ev.clientX,y:ev.clientY,moved:false,ghost:null};
   }
   function onPointerMove(ev) {
     if(!drag||drag.id!==ev.pointerId)return;
@@ -196,7 +198,7 @@ function wireMath(kind,ctx) {
     if(!g.moved&&Math.hypot(ev.clientX-g.x,ev.clientY-g.y)<8)return;
     g.moved=true;
     if(g.el.dataset.dial)return;
-    if(!g.ghost){g.ghost=document.createElement('span');g.ghost.className='mm-fly mm-dragghost';g.ghost.innerHTML=piece(g.el.dataset.source==='apple'?'apple':food);g.ghost.ariaHidden='true';document.body.append(g.ghost);}
+    if(!g.ghost){g.ghost=document.createElement('span');g.ghost.className='mm-fly mm-dragghost';g.ghost.innerHTML=edible(g.el.dataset.source==='apple'?'apple':food);g.ghost.ariaHidden='true';document.body.append(g.ghost);}
     g.ghost.style.left=ev.clientX-17+'px';g.ghost.style.top=ev.clientY-17+'px';
   }
   function endPointer(ev) {
@@ -212,7 +214,13 @@ function wireMath(kind,ctx) {
       if(plate&&host.contains(plate)){model.removing=false;adjust('feed',Number(plate.dataset.i),plate,g.rect);}
     }else if(target?.closest('[data-drop="apple"]'))adjust('pick',Number(g.el.dataset.i),g.el,g.rect);
   }
+  const detach=dragTo(host,{source:'[data-chef],[data-grocery]',target:'[data-act="slice"],[data-scanner]',
+    accept:(src,t)=>src.hasAttribute('data-chef')?t.dataset.act==='slice':t.hasAttribute('data-scanner'),
+    drop:(src,t)=>{if(ready)return;if(src.hasAttribute('data-chef')){if(!model.tiles.includes(+t.dataset.i))adjust('slice',+t.dataset.i,t);ctx.sound('cook')}
+      else adjust('scan',+src.dataset.i,src)}
+  });
   host.addEventListener('click',ev=>{
+    if(ev.target.closest('[data-chef]')){localMessage='Drag tomatoes onto a slice, or tap the slice you want to top.';$(host,'.mm-message').textContent=localMessage;return}
     if(performance.now()<suppressClickUntil)return;
     const el=ev.target.closest('[data-act]');if(el&&host.contains(el)&&!el.disabled)adjust(el.dataset.act,el.hasAttribute('data-i')?Number(el.dataset.i):null,el);
   },{signal});
@@ -226,6 +234,6 @@ function wireMath(kind,ctx) {
   ctx.hint(()=>o.hints[Math.min(hintStep++,o.hints.length-1)]);
   draw();
   ctx.say(o.prompt);
-  return ()=>{closed=true;clearTimeout(winTimer);controller.abort();drag?.ghost?.remove();overlays.forEach(el=>el.remove());};
+  return ()=>{closed=true;detach();clearTimeout(winTimer);controller.abort();drag?.ghost?.remove();overlays.forEach(el=>el.remove());};
 }
 export const mathGames = Object.fromEntries(kinds.map(k=>[k,ctx=>wireMath(k,ctx)]));

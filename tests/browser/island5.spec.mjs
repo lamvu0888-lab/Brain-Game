@@ -1,0 +1,44 @@
+import {test,expect} from '@playwright/test';
+import {returningExplorer,openSolo} from './helpers.mjs';
+
+test('offline voice bank starts a real chapter and the correct generated math recording with no device voices',async({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel(){},getVoices:()=>[]}}));
+ await returningExplorer(page,{stars:81});
+ await page.goto('./');
+ await page.locator('[data-enable-sound]').click();
+ await openSolo(page,'cookie');
+ await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('math-phrases.mp3')))).toBe(true);
+ await page.locator('[data-back]').click();
+ await page.locator('[data-books]').click();await page.locator('[data-title="birthdaybook"]').click();await page.locator('[data-film=begin]').click();
+ await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('birthdaybook-1.mp3')))).toBe(true);
+ await page.locator('[data-nav=parents]').click();await page.locator('#cq-answer').fill('54');await page.locator('[data-gate] button').click();
+ await page.getByText('Sound and motion',{exact:true}).click();
+ await page.locator('[data-audio-test="voice"]').click();
+ await expect(page.locator('.sound-diagnostics')).toContainText('voice-test');
+ await page.locator('[data-audio-test="music"]').click();await expect(page.locator('.sound-diagnostics')).toContainText('island-waltz');
+ await page.locator('[data-audio-test="effects"]').click();await expect(page.locator('.sound-diagnostics')).toContainText('success');
+ await expect(page.locator('.stars b')).toHaveText('81');
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}))});
+ const range=await page.evaluate(async()=>{const r=await fetch('./assets/sound5/success.mp3',{headers:{Range:'bytes=0-63'}});return [r.status,(await r.arrayBuffer()).byteLength]});
+ expect(range).toEqual([206,64]);
+});
+
+test('shop has its own tab and the free art studio saves editable strokes per explorer',async({page})=>{
+ await returningExplorer(page);await page.goto('./');await page.locator('[data-nav=shop]').click();
+ await expect(page.locator('[data-product]').first()).toBeVisible();
+ async function studio(){await page.locator('[data-nav=play]').click();await page.locator('[data-vt=directory]').click();await page.locator('[data-direct=workshop]').click();await page.locator('[data-vt=studio]').click()}
+ await studio();await page.locator('[data-stamp]').click();await expect(page.locator('.park-table polyline')).toHaveCount(1);
+ await page.reload();await studio();await expect(page.locator('.park-table polyline')).toHaveCount(1);
+ await page.locator('[data-undo]').click();await expect(page.locator('.park-table polyline')).toHaveCount(0);
+ await page.locator('[data-out]').click();await page.locator('[data-vt=golf]').click();
+ const cup=await page.locator('.park-table ellipse').boundingBox();await page.mouse.click(cup.x+cup.width/2,cup.y+cup.height/2);
+ await expect(page.getByRole('status').filter({hasText:'In the cup'})).toBeVisible()
+});
+
+test('market drag follows the finger and a cancelled or outside drop never scans a product',async({page})=>{
+ await returningExplorer(page);await page.goto('./');await openSolo(page,'shop');
+ const q=page.locator('[data-grocery]').first(),scanner=page.locator('[data-scanner]');
+ await q.scrollIntoViewIfNeeded();const b=await q.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+12,b.y+b.height/2);
+ await expect(page.locator('.island-drag')).toBeVisible();await q.dispatchEvent('pointercancel',{pointerId:1});await page.mouse.up();await expect(q).toBeEnabled();
+ await q.dragTo(scanner);await expect(q).toBeDisabled();
+});
