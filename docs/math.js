@@ -55,7 +55,7 @@ function wireMath(kind,ctx) {
       return `<button class="mm-guest" data-act="feed" data-i="${i}" aria-label="${model.removing?'Return from':'Give to'} ${name}, ${n} ${word}" ${ready?'disabled':''}><span class="mm-animal ${n===o.each?'mm-pleased':''}"><img src="./assets/pets4/${peng?'penguin':['puppy','rabbit','fox','kitten','panda','dino'][i%6]}${n===o.each?'-happy':''}.webp" alt="" draggable="false"></span><span class="mm-plate">${peg(Math.min(n,16))}</span><span class="mm-name">${name} <b>${n}</b></span></button>`;
     }).join('');
     return `<div class="mm-room ${peng?'mm-polar':'mm-bakery'}"><div class="mm-groupstage" style="--slots:${Math.min(3,o.groups)}">${stages}</div></div>
-    <div class="mm-tools"><div class="mm-source" role="img" aria-label="Drag ${word} to a plate, or tap a customer" data-source="food">${token(food)}<div><b>${peng?o.total-qty:qty} ${word}</b><small>${peng?'in the bucket':'on the plates'}</small></div></div>
+    <div class="mm-tools"><div class="mm-source" role="img" aria-label="Drag ${word} to a plate, or tap a customer" data-source="food">${token(food)}<div><b>${peng?o.total-qty:qty} ${!peng&&qty===1?'cookie':word}</b><small>${peng?'in the bucket':'on the plates'}</small></div></div>
     <div class="mm-switch">${action('give','Give',`aria-pressed="${!model.removing}"`)}${action('return','Return',`aria-pressed="${model.removing}"`)}</div>
     ${o.each>=6? action('batch','Move '+model.batch+' at a time','aria-label="Change number per tap"'):''}</div>
     <p class="mm-instruction">Tap a ${peng?'penguin':'customer'} or drag from the ${peng?'bucket':'bakery tray'} to a plate.</p>`;

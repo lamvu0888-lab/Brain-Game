@@ -22,12 +22,16 @@ export function makeAudio(profile){
   const channels={};
   const status={music:'idle',effects:'idle',narration:'idle',asset:'none yet',error:''};
   const buffers=new Map();
-  let ac,active=false,resuming,primed=false,ticket=0,utterance,last='',watchdog,held=false,duck=false;
+  let ac,active=false,resuming,resumeAt=0,primed=false,ticket=0,utterance,last='',watchdog,held=false,duck=false;
   let sequence=null,visibilityPaused=false,testMusic=false,testTimer,cacheVersion='awaiting service worker';
   const opts=()=>audioOptions(profile().audio5);
   const voices=()=>Array.from(speech?.getVoices?.()||[]).filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
   const local=()=>voices().filter(v=>v.localService);
-  const changed=()=>document.dispatchEvent(new Event('bq:audio-status'));
+  const changed=()=>{
+    const speaking=['speaking','playing','offline math voice'].includes(status.narration)&&!held&&!document.hidden;
+    document.body?.classList.toggle('companion-speaking',speaking);
+    document.dispatchEvent(new Event('bq:audio-status'))
+  };
   const report=(source,e)=>{status.error=source+' · '+(e?.message||e?.name||e);changed()};
   function volume(name){
     const s=opts();return s.master/100*(name==='music'?s.musicLevel*(duck ? .23 : 1):s[name])/100;
@@ -77,7 +81,8 @@ export function makeAudio(profile){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){report('Audio session',e)}
     const A=window.AudioContext||window.webkitAudioContext;
     try{if(A&&(!ac||ac.state==='closed')){ac=new A();ac.onstatechange=changed}
-      if(ac&&ac.state!=='running'&&!resuming){
+      if(ac&&ac.state!=='running'&&(!resuming||performance.now()-resumeAt>1200)){
+        resumeAt=performance.now();
         resuming=Promise.resolve(ac.resume()).then(()=>{if(ac.state!=='running')report('Audio context',ac.state);else Object.values(channels).forEach(route)})
           .catch(e=>report('Audio activation',e)).finally(()=>{resuming=null;changed()});
       }
@@ -115,7 +120,7 @@ export function makeAudio(profile){
     return parts.length&&parts.every(p=>Object.hasOwn(fragments,p))?parts:null;
   }
   async function mathAudio(parts,serial){
-    if(resuming)await resuming;
+    if(resuming)await Promise.race([resuming,new Promise(resolve=>setTimeout(resolve,800))]);
     if(serial!==ticket)return;
     if(!ac||ac.state!=='running')throw Error('Tap Enable Audio to activate the math voice');
     const context=ac;
@@ -161,10 +166,10 @@ export function makeAudio(profile){
     try{speech.speak(u)}catch(e){failed(e)}
   }
   function pause(){
-    if(sequence){const seq=sequence;held=!held;if(held&&seq.source){const src=seq.source;seq.source=null;seq.index--;src.stop()}else if(!held)seq.next();return held}
-    if(utterance&&speech){if(speech.paused){speech.resume();held=false}else if(speech.speaking){speech.pause();held=true}return held}
+    if(sequence){const seq=sequence;held=!held;if(held&&seq.source){const src=seq.source;seq.source=null;seq.index--;src.stop()}else if(!held)seq.next();changed();return held}
+    if(utterance&&speech){if(speech.paused){speech.resume();held=false}else if(speech.speaking){speech.pause();held=true}changed();return held}
     const c=channels.narration;if(!c?.id||c.el.ended)return false;
-    if(c.el.paused){c.el.play().catch(e=>report('Resume narration',e));return false}c.el.pause();return true;
+    if(c.el.paused){held=false;c.el.play().catch(e=>report('Resume narration',e));changed();return false}c.el.pause();held=true;changed();return true;
   }
   function stop(){cancel();clearTimeout(testTimer);testMusic=false;halt('effects');halt('music');last=''}
   function recover(){if(active&&!document.hidden){if(ac&&ac.state!=='running')ac.resume().catch(e=>report('Resume audio',e));ambience()}}

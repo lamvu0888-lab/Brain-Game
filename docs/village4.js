@@ -274,6 +274,24 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
  let resetClick=0;
  function up(){if(pan?.drag){ignoreTap=true;clearTimeout(resetClick);resetClick=setTimeout(()=>{ignoreTap=false;},100);}pan=null;}
  render();
+ const gestures=new AbortController();
+ let pinch=null;
+ function pinchPoints(e){const [a,b]=e.touches;return {distance:Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}}
+ root.addEventListener('touchstart',e=>{
+  const port=e.target.closest('.vt-viewport');if(!port||e.touches.length!==2)return;
+  if(![...e.touches].every(touch=>port.contains(touch.target)))return;
+  e.preventDefault();const mid=pinchPoints(e),stage=port.querySelector('.vt-stage'),r=stage.getBoundingClientRect();
+  pinch={port,stage,start:zoom,distance:Math.max(1,mid.distance),x:(mid.x-r.left)/r.width,y:(mid.y-r.top)/r.height}
+ },{passive:false,signal:gestures.signal});
+ root.addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;e.preventDefault();
+  const mid=pinchPoints(e),{port,stage}=pinch,r=port.getBoundingClientRect();
+  zoom=Math.max(1,Math.min(2,pinch.start*mid.distance/pinch.distance));
+  stage.style.setProperty('--vt-zoom',zoom);port.scrollLeft=pinch.x*stage.offsetWidth-mid.x+r.left;
+  port.scrollTop=pinch.y*stage.offsetHeight-mid.y+r.top;
+  $('[data-vt="zoom-in"]').disabled=zoom>=2;$('[data-vt="zoom-out"]').disabled=zoom<=1;
+ },{passive:false,signal:gestures.signal});
+ for(const type of ['touchend','touchcancel'])root.addEventListener(type,()=>{pinch=null},{signal:gestures.signal});
  const detach=dragTo(root,{source:'[data-piece],[data-furnish],.vt-building .vt-built,.vt-furnishing [data-room-slot]:not(.empty)',target:'[data-lot],[data-room-slot]',
   accept:(s,d)=>editing&&d.hasAttribute('data-lot')&&(s.dataset.piece||s.dataset.lot!=null)&&!t.lots[d.dataset.lot]||
     roomEditing&&d.hasAttribute('data-room-slot')&&(s.dataset.furnish||s.dataset.roomSlot!=null)&&!t.rooms[d.dataset.roomSlot],
@@ -289,5 +307,5 @@ export function renderVillage4(root,p,api,{mode='play'}={}) {
   }});
  root.addEventListener('click',onClick);root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);
  root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
- return ()=>{disposed=true;detach();fishingCleanup?.();cancelAnimationFrame(frame);clearTimeout(resetClick);root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);};
+ return ()=>{disposed=true;gestures.abort();detach();fishingCleanup?.();cancelAnimationFrame(frame);clearTimeout(resetClick);root.removeEventListener('click',onClick);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',up);root.removeEventListener('pointercancel',up);};
 }

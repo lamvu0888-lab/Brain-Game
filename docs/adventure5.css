@@ -41,3 +41,7 @@ body[data-page=arrival] .main-nav{display:none}.arrival4 [data-arrival-quiet]{ba
  #mast .mast-inner{padding-inline:12px;gap:10px}#mast .brand{font-size:1.35rem;gap:5px}#mast .brand svg{width:32px}
  .main-nav button{flex-direction:column;gap:0;padding:3px 9px;font-size:.8rem;white-space:nowrap}.main-nav button::before{height:26px}
 }
+@media(prefers-reduced-motion:no-preference){
+ body.companion-speaking:not(.reduced-motion) [data-pose=idle] .p4-body{animation:talking-pet .42s ease-in-out infinite alternate;transform-origin:50% 84%}
+ @keyframes talking-pet{to{transform:rotate(1.8deg) scale(1.01,.985)}}
+}

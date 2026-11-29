@@ -42,3 +42,30 @@ test('market drag follows the finger and a cancelled or outside drop never scans
  await expect(page.locator('.island-drag')).toBeVisible();await q.dispatchEvent('pointercancel',{pointerId:1});await page.mouse.up();await expect(q).toBeEnabled();
  await q.dragTo(scanner);await expect(q).toBeDisabled();
 });
+
+test('a rejected sound reports the asset and the next gesture can recover an interrupted context',async({page})=>{
+ await page.addInitScript(()=>{
+   let contexts=[];
+   class TestContext{
+     state='interrupted';calls=0;
+     constructor(){contexts.push(this)}
+     async resume(){this.calls++;if(this.calls===1)throw Error('Interrupted by test');this.state='running';this.onstatechange?.()}
+     createGain(){return {gain:{value:1},connect(){}}}
+     createMediaElementSource(){return {connect(){}}}
+   }
+   Object.defineProperty(window,'AudioContext',{configurable:true,value:TestContext});
+   const original=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(){
+     if(this.src.endsWith('/success.mp3'))return Promise.reject(new DOMException('Missing reward sample','NotSupportedError'));
+     return original.call(this);
+   };
+   window.testContexts=contexts;
+ });
+ await returningExplorer(page);await page.goto('./');await page.locator('[data-nav=parents]').click();
+ await page.locator('#cq-answer').fill('54');await page.locator('[data-gate] button').click();await page.getByText('Sound and motion',{exact:true}).click();
+ await page.locator('[data-audio-test=effects]').click();
+ await expect(page.locator('.sound-diagnostics')).toContainText('Missing reward sample');
+ expect(await page.evaluate(()=>window.testContexts.some(c=>c.state==='running'&&c.calls>=2))).toBe(true);
+ await page.locator('[data-audio-test=voice]').click();
+ await expect(page.locator('.sound-diagnostics')).toContainText('voice-test');
+});
