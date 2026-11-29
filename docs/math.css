@@ -20,8 +20,8 @@
 .mm-guest .mm-name{background:#fff7dc;padding:2px 8px 3px;font-size:clamp(11px,2.8cqw,14px);font-weight:750;line-height:1.2;border:1px solid #836a473d;border-radius:12px;white-space:nowrap;box-shadow:0 2px 3px #4b443321}
 .mm-name b{font-size:.85em;border-radius:7px;color:white;background:#366c60;padding:1px 5px;margin-left:2px;font-variant-numeric:tabular-nums}
 .mm-guest .mm-plate{width:clamp(54px,17cqw,98px);min-height:14px;margin:-7% 0 2%;aspect-ratio:3.2;background:radial-gradient(ellipse at 50% 45%,#ebe7cd 54%,#fff9e8 59% 72%,#ccceb4 75%);border:1px solid #b7b6a0;border-radius:50%;z-index:1;display:flex;justify-content:center;align-content:center;flex-wrap:wrap;padding:2px 9%;box-shadow:0 2px 1px #534e3726}
-.mm-plate i{display:block;width:6px;height:5px;border-radius:50%;background:radial-gradient(circle at 45% 45%,#84613c 20%,#d89e56 25%);box-shadow:0 1px 1px #83583e}
-.mm-polar .mm-plate i{background:#63949d;border-radius:70% 35%;width:7px;height:4px}
+.mm-plate i{display:block;width:12px;height:10px;background:transparent url('./assets/supplies4/cookie.webp') center/contain no-repeat;filter:drop-shadow(0 1px 1px #73532d4f)}
+.mm-polar .mm-plate i{background-image:url('./assets/supplies4/fish.webp')}
 .mm-tools,.mm-bottom{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:.7rem 0}
 .mm-tools{padding:7px 0}
 .math-mission .mm-key,.math-mission .mm-stepper button{min-width:44px;min-height:44px;padding:7px 13px;border:1.5px solid #b5c5ac;border-radius:13px;font-size:.9rem;font-weight:750;background:#fffbed;color:#34564c;box-shadow:0 2px 0 #c5cdbb}
@@ -107,3 +107,8 @@
 @keyframes mm-check{25%{transform:translateX(-2px)}70%{transform:translateX(2px)}}
 @keyframes mm-bubble{0%{opacity:0;transform:translateY(4px)}15%,74%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-3px)}}
 body.reduced-motion .mm-fly:not(.mm-dragghost){display:none}
+
+.mm-customer-happy{animation:mm-happy-guest .45s ease-out}
+@keyframes mm-happy-guest{35%{transform:translateY(-7%) rotate(-3deg)}72%{transform:translateY(-2%) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.mm-customer-happy{animation:none}}
+.reduced-motion .mm-customer-happy{animation:none}

@@ -1,3 +1,7 @@
+import {renderDailyPreferences,resetToday,resetCalendarLearning} from './daily4.js';
+import {resetVillageLayout} from './village4-model.js';
+import {resetDescriptions,resetExplorer,readBackup,downloadExplorer,renameExplorer} from './profile4.js';
+import {ensurePetState} from './pet-catalog.js';
 import { missions } from './catalog.js';
 import { persist, makeProfile, blueprints, outfits, learningStage } from './journal.js';
 import { island, mascot, stamp, blueprintsName } from './community-art.js';
@@ -26,7 +30,7 @@ export function renderCommunity(root,page,state,api) {
   let p=state.profiles[state.active];
   let mode='visit',selected='cottage',message='',gateOpen=false,celebrate=false;
   const say = text=>{if(p.voice)api.say?.(text)};
-  const save = ()=>persist(state);
+  const save = ()=>api.save?api.save():persist(state);
   const $ = sel=>root.querySelector(sel);
   const all = sel=>[...root.querySelectorAll(sel)];
   const heading = (title,sub)=>`<header class="cq-heading"><h1>${title}</h1><p>${sub}</p></header>`;
@@ -104,19 +108,30 @@ export function renderCommunity(root,page,state,api) {
     const due=records.filter(r=>r.due<=Date.now() || (r.recent.length>=2 && r.recent.slice(-2).every(x=>!x.independent))).slice(0,3);
     const profileControls=`<label class="cq-select"><span>Active explorer</span><select data-profile>${choices(state.profiles.map((q,i)=>[i,q.name]),state.active)}</select></label>
       <form class="cq-inline" data-add><label><span>New explorer</span><input name="name" placeholder="First name or nickname" maxlength="32" required></label><button type="submit">Add</button></form>`;
+    const manage=`<form class="cq-inline" data-rename><label><span>Explorer nickname</span><input name="name" maxlength="32" required value="${escapeText(p.name)}"></label><button type="submit">Save name</button></form>
+      <button type="button" data-revisit>Revisit explorer setup</button><p class="cq-note">Choose an explorer, companion and house again. Keep your learning, stars and village.</p>
+      <div class="pf-backups"><button data-export>Export explorer backup</button><label class="pf-import">Import a backup as another explorer<input type="file" accept=".json,application/json" data-import></label></div>
+      <p class="cq-note">A backup contains this explorer’s saved game on your device. Import creates a separate explorer.</p>
+      <div class="pf-resets">${[['learning','Reset learning progress'],['daily','Reset today’s mission'],['layout','Reset village layout'],['entire','Reset entire explorer'],['delete','Delete explorer']].map(([key,title])=>`<button type="button" data-reset="${key}">${title}</button>`).join('')}</div>
+      <div data-confirm-area></div><p role="status" class="cq-note" data-manage-message></p>`;
+    const overrides=[[0,'Use starting challenge'],...levels];
     const settings=['math','science','english'].map(s=>input('grade-'+s,cap(s)+' grade',p.grades[s],levels)).join('')+
       input('preferredSubject','Subject priority',p.preferredSubject,[['any','Balanced'],...['math','english','science','logic'].map(s=>[s,cap(s)])])+
       input('favorite','Favorite mission',p.favorite,[['any','Mix it up'],...Object.entries(missions).filter(([id])=>id!=='check').map(([id,m])=>[id,m.title])])+
       input('duration','Adventure length',p.duration,[[5,'Short · about 5 min'],[10,'Regular · about 10 min'],[15,'Long · about 15 min']])+
+      input('storyDifficulty','Story challenge',p.storyDifficulty,overrides)+
       input('difficulty','Starting challenge',p.difficulty,[[1,'1 · Gentle'],[2,'2 · Steady'],[3,'3 · Stretch'],[4,'4 · Advanced'],[5,'5 · Expert']])+
       toggle('adaptive','Adjust challenge within each grade',p.adaptive)+toggle('independent','Include an independent field note',p.independent);
     const weights=Array.from({length:11},(_,i)=>[i*10,i*10+'%']);
     const numbers=input('table','Multiplication and division table',p.table,[[0,'Vary with grade'],...numberOptions(1,12).map(([v])=>[v,'Table of '+v])])+
+      input('wordDifficulty','Word problem challenge',p.wordDifficulty,overrides)+
       input('wordWeight','Word problem preference',p.wordWeight,weights)+
       input('arithmeticWeight','Arithmetic preference',p.arithmeticWeight,weights.filter(([v])=>v<=100-p.wordWeight))+
       `<p class="cq-note" data-logic>Logic and patterns · ${100-p.wordWeight-p.arithmeticWeight}%</p><p class="cq-note">These weights apply when an adventure can choose among different math activities. A destination or story can request a specific mission.</p>`;
     root.innerHTML=`<section class="cq-page cq-parent">${heading('Parent settings','Changes are saved on this device. New rounds use the selected grades.')}
       ${group('Explorers',profileControls)}
+      ${group('Daily adventure and weekly project','<div data-daily-prefs></div>')}
+      ${group('Manage profile and backups',manage)}
       ${group('Learning preferences',settings,true)}
       ${group('Math settings',numbers)}
       ${group('Sound and motion',toggle('voice','Character voices',p.voice)+toggle('sfx','Interaction sounds',p.sfx)+toggle('music','Island music',p.music)+toggle('reducedMotion','Gentle motion',p.reducedMotion))}
@@ -126,8 +141,62 @@ export function renderCommunity(root,page,state,api) {
         <p>${r.independent} independent / ${r.total} finished · ${r.hints} hints · ${r.attempts} attempts · ${Math.round(100*r.first/r.total)}% first try${r.reading+r.listening?' · '+r.reading+' read / '+r.listening+' listened':''}</p></article>`).join('')}</div>`:'<p>Finish a mission to start a learning record. Previous stars and buildings carry over.</p>',true)}
       ${Object.keys(p.vocabulary).length?group('Vocabulary notebook','<div class="cq-records">'+Object.entries(p.vocabulary).map(([word,v])=>'<article><b>'+escapeText(cap(word))+'</b><p>'+v.independent+' independently spelled / '+v.total+' completions</p></article>').join('')+'</div>'):''}
       <p class="cq-message" aria-live="polite"></p></section>`;
-    $('[data-profile]').onchange=e=>{state.active=Number(e.target.value);p=state.profiles[state.active];save();api.refresh();drawParents()};
-    $('[data-add]').onsubmit=e=>{e.preventDefault();const name=new FormData(e.target).get('name').trim();if(!name)return;state.profiles.push(makeProfile(name));state.active=state.profiles.length-1;p=state.profiles[state.active];save();api.refresh();drawParents()};
+    renderDailyPreferences($('[data-daily-prefs]'),p,save);
+    const changedActive=()=>{
+      p=state.profiles[state.active];save();api.refresh?.();
+      if(!p.onboardingComplete && api.onboarding){api.onboarding();return;}
+      drawParents();
+    };
+    $('[data-profile]').onchange=e=>{state.active=Number(e.target.value);changedActive()};
+    $('[data-add]').onsubmit=e=>{
+      e.preventDefault();const name=new FormData(e.target).get('name').trim();
+      if(!name)return;
+      state.profiles.push(makeProfile(name));state.active=state.profiles.length-1;changedActive();
+    };
+    $('[data-rename]').onsubmit=e=>{
+      e.preventDefault();
+      if(!renameExplorer(p,new FormData(e.target).get('name'))){dataText('[data-manage-message]','Enter a name of up to 32 characters.');return;}
+      $('[data-profile]').options[state.active].textContent=p.name;
+      save();api.refresh?.();dataText('[data-manage-message]','Name saved.');
+    };
+    $('[data-revisit]').onclick=()=>{
+      p.arrival={step:0,name:p.name==='Explorer'?'':p.name,pet:p.pet,petName:p.petName,explorer:p.explorer,house:p.house,revisit:true};
+      p.onboardingComplete=false;save();api.onboarding?.();
+    };
+    $('[data-export]').onclick=()=>{downloadExplorer(p);dataText('[data-manage-message]','Your explorer backup is ready to save.')};
+    $('[data-import]').onchange=async e=>{
+      const el=e.currentTarget,file=el.files[0];if(!file)return;
+      const owner=p.uid;el.value='';
+      try{
+        if(file.size>4*1024*1024)throw Error('This backup exceeds the supported size.');
+        const restored=readBackup(await file.text());
+        if(!root.isConnected || state.profiles[state.active]?.uid!==owner)return;
+        const area=$('[data-confirm-area]');if(!area)return;
+        area.innerHTML='<section class="pf-confirm"><h3>Restore '+escapeText(restored.name)+'?</h3><p>Open a new explorer with '+restored.stars+' stars. Other explorers keep their progress.</p><button data-restore>Restore copy</button> <button data-cancel>Cancel</button></section>';
+        area.querySelector('[data-restore]').onclick=()=>{state.profiles.push(restored);state.active=state.profiles.length-1;changedActive()};
+        area.querySelector('[data-cancel]').onclick=()=>area.replaceChildren();
+        area.querySelector('[data-restore]').focus();
+      }catch(error){dataText('[data-manage-message]',error.message||'This backup could not be read.');}
+    };
+    all('[data-reset]').forEach(btn=>btn.onclick=()=>{
+      const scope=btn.dataset.reset,area=$('[data-confirm-area]');
+      const exactName=scope==='entire'||scope==='delete';
+      area.innerHTML='<form class="pf-confirm"><h3>'+escapeText(btn.textContent)+' for '+escapeText(p.name)+'?</h3><p>'+escapeText(resetDescriptions[scope])+'</p><button type="button" data-copy>Save a backup first</button>'+
+        (exactName?'<label>Type the explorer’s name to confirm<input data-confirm-name autocomplete="off" required maxlength="32"></label>':'')+
+        '<div><button type="submit" data-confirm-reset>Confirm '+(scope==='delete'?'deletion':'reset')+'</button> <button type="button" data-cancel>Cancel</button></div><p role="status" data-confirm-message></p></form>';
+      area.querySelector('[data-copy]').onclick=()=>downloadExplorer(p);
+      area.querySelector('[data-cancel]').onclick=()=>{area.replaceChildren();btn.focus()};
+      area.querySelector('form').onsubmit=e=>{
+        e.preventDefault();
+        if(exactName&&area.querySelector('[data-confirm-name]').value.trim()!==p.name){dataText('[data-confirm-message]','Enter the explorer’s name as shown.');return;}
+        // Record already earned species before clearing the evidence that unlocked them.
+        if(scope==='learning')ensurePetState(p);
+        resetExplorer(state,state.active,scope,{resetToday,resetCalendarLearning,resetVillageLayout});
+        if(scope==='entire'||scope==='delete'){changedActive();return;}
+        save();drawParents();dataText('.cq-message','Changes saved for '+p.name+'.');
+      };
+      (area.querySelector('[data-confirm-name]')||area.querySelector('[data-cancel]')).focus();
+    });
     all('[data-setting]').forEach(el=>el.onchange=()=>{
       const key=el.dataset.setting;
       if(key.startsWith('grade-'))p.grades[key.slice(6)]=+el.value;

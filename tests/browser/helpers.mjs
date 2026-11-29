@@ -1,5 +1,20 @@
 import { expect } from '@playwright/test';
 
+// The original schema simulates an explorer returning after upgrading the same Pages installation.
+export async function returningExplorer(page, overrides={}) {
+  await page.addInitScript(data=>{
+    if(localStorage.getItem('bq-web-v4')||localStorage.getItem('bq-web-v3')||localStorage.getItem('bq-web-v1'))return;
+    const profile={uid:'legacy-explorer',name:'River',grades:{math:2,science:2,english:2},
+      stars:0,pet:'fox',petName:'Pip',voice:true,outfit:'teal',unlocked:['cottage'],homeLots:{cottage:4},...data};
+    localStorage.setItem('bq-web-v3',JSON.stringify({active:0,version:3,profiles:[profile]}));
+  },overrides);
+}
+
+export async function openSolo(page,id) {
+  await page.locator('[data-all]').click();
+  await page.locator('.mission-list [data-game="'+id+'"]').click();
+}
+
 export function collectErrors(page) {
   const problems = [];
   page.on('pageerror', error => problems.push(error.message));

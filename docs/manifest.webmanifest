@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Brain Quest • Adventure Islands",
+  "name": "Brain Quest • My Adventure World",
   "short_name": "Brain Quest",
-  "description": "Explore the islands with Pip and learn by making, sharing and discovering.",
+  "description": "Explore your village with a pet and discover a new learning adventure each day.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
