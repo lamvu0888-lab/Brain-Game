@@ -1,14 +1,16 @@
-import {returningExplorer} from './helpers.mjs';
 import {test,expect} from '@playwright/test';
-import {assertNoOverflow,collectErrors} from './helpers.mjs';
+import {returningExplorer,assertNoOverflow,collectErrors} from './helpers.mjs';
 
-test('a narrow phone and a landscape phone can reach each activity and the map',async({page},info)=>{
-  test.skip(!info.project.name.startsWith('phone'),'Phone orientation and small-screen coverage');
-  test.setTimeout(90000);
-  const errors=collectErrors(page);
-  await returningExplorer(page);await page.goto('./');await page.emulateMedia({reducedMotion:'reduce'});
-  for(const viewport of [{width:320,height:568},{width:844,height:390}]){
+for(const viewport of [{width:320,height:568},{width:844,height:390}]){
+  test('every mission is reachable at '+viewport.width+' × '+viewport.height,async({page},info)=>{
+    test.skip(!info.project.name.startsWith('phone'),'Phone orientation and small-screen coverage');
+    // Each catalog walk includes over 140 live interactions. Preserve the short per-action timeout.
+    test.setTimeout(210000);
+    const errors=collectErrors(page);
+    await returningExplorer(page);
     await page.setViewportSize(viewport);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto('./');
     await assertNoOverflow(page);
     for(const name of ['world','pet','parents','play']){
       await page.locator('[data-nav="'+name+'"]').click();
@@ -16,12 +18,16 @@ test('a narrow phone and a landscape phone can reach each activity and the map',
     }
     await page.locator('[data-all]').click();
     const ids=await page.locator('.mission-list [data-game]').evaluateAll(items=>items.map(b=>b.dataset.game));
+    expect(ids.length).toBeGreaterThan(35);
     for(const id of ids){
-      await page.locator('[data-game="'+id+'"]').click();
-      await test.step(id+' at '+viewport.width+' px',()=>assertNoOverflow(page));
-      await page.locator('[data-back]').click();await page.locator('[data-all]').click();
+      await test.step(id,async()=>{
+        await page.locator('[data-game="'+id+'"]').click();
+        await assertNoOverflow(page);
+        await page.locator('[data-back]').click();
+        await page.locator('[data-all]').click();
+      });
     }
     await page.locator('[data-back]').click();
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
