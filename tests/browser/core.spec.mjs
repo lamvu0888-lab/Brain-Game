@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { serveAdventure } from '../../tools/serve.mjs';
 import { collectErrors, assertNoOverflow } from './helpers.mjs';
 
 test('map, companion pages, parent gate and mobile bounds', async ({page})=>{
@@ -14,15 +17,32 @@ test('map, companion pages, parent gate and mobile bounds', async ({page})=>{
   expect(errors).toEqual([]);
 });
 
-test('offline relaunch loads every local asset with the old progress intact',async({page,context})=>{
+test('offline relaunch loads every local asset with the old progress intact',async({page})=>{
   const errors=collectErrors(page);
   await page.addInitScript(()=>{if(!localStorage.getItem('bq-web-v1'))localStorage.setItem('bq-web-v1',JSON.stringify({stars:70,grade:3,voice:false,done:{apple:true,plant:true}}));});
-  await page.goto('./');
-  await page.evaluate(async()=>{
-    await navigator.serviceWorker.ready;
-    if(!navigator.serviceWorker.controller) await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+  // Disconnect a dedicated origin. WebKit's protocol offline mode can block service-worker navigations.
+  // https://github.com/microsoft/playwright/issues/42775
+  const origin=createServer(serveAdventure);
+  origin.listen(0,'127.0.0.1');
+  await once(origin,'listening');
+  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/';
+  try {
+    await page.goto(url);
+    await page.evaluate(async()=>{
+      await navigator.serviceWorker.ready;
+      if(!navigator.serviceWorker.controller) await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+    });
+  } finally {
+    const closed=once(origin,'close');
+    origin.close();
+    origin.closeAllConnections();
+    await closed;
+  }
+  const uncachedReached=await page.evaluate(async()=>{
+    try { await fetch('./unavailable-network-probe',{cache:'no-store'}); return true; }
+    catch { return false; }
   });
-  await context.setOffline(true);
+  expect(uncachedReached).toBe(false);
   await page.reload();
   await expect(page.locator('#start-adventure').first()).toBeVisible();
   const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('bq-web-v3')));
@@ -39,6 +59,9 @@ test('offline relaunch loads every local asset with the old progress intact',asy
   expect(missing).toEqual([]);
   await page.locator('[data-place="bakery"]').first().click();
   await page.locator('[data-game="cookie"]').first().click();
+  await page.locator('[data-act="feed"][data-i="0"]').click();
+  const savedPlate=await page.evaluate(()=>{const db=JSON.parse(localStorage.getItem('bq-web-v3'));return db.profiles[db.active].round.draft.plates[0]});
+  expect(savedPlate).toBe(1);
   await assertNoOverflow(page);
   expect(errors).toEqual([]);
 });
