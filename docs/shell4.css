@@ -25,3 +25,43 @@ body[data-page=arrival] #screen{padding-top:clamp(8px,1.4vw,18px)}
 .completion .result-pet{object-fit:contain;border:0;border-radius:0;width:min(180px,45vw);filter:drop-shadow(0 10px 5px #ba9d6a40)}
 @media(max-width:760px){.town-heading{align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.town-heading h1{font-size:1.85rem}.town-heading p{font-size:.88rem}.daily-launch{flex:1 1 180px;padding:4px 10px 4px 4px}.daily-launch>img{width:48px;height:40px}.daily-launch strong{font-size:1rem}.daily-launch small{font-size:.78rem}.play-trail{justify-content:flex-start}.play-trail button{font-size:.85rem;padding:7px 9px}body:is([data-page=play],[data-page=world],[data-page=pet],[data-page=arrival],[data-page=books],[data-page=daily]) #screen{padding-left:max(9px,env(safe-area-inset-left));padding-right:max(9px,env(safe-area-inset-right))}.new-gallery{gap:8px}.new-gallery .list-item{grid-template-columns:65px minmax(0,1fr) 16px}.town-heading>div{flex:2 1 240px}}
 .reward-saving{max-width:320px;margin:12px auto 20px;padding:8px 16px;border-radius:14px;background:#f8eed7;color:#55472c}.reward-saving progress{width:100%;accent-color:#367b5a}
+
+/* Phone scenes scroll between the title bar and controls. Native scroll-to-element
+   can therefore never put the center of a mission button under a navigation tab. */
+#phone-navigation{display:none}
+@media(max-width:760px){
+  body[data-page]{
+    display:grid;
+    grid-template-rows:auto minmax(0,1fr) auto auto;
+    grid-template-columns:minmax(0,1fr);
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    overflow:hidden;
+  }
+  #mast{grid-area:1/1}
+  #mast .mast-inner{
+    padding-left:max(15px,env(safe-area-inset-left));
+    padding-right:max(15px,env(safe-area-inset-right));
+  }
+  body[data-page] #screen{
+    grid-area:2/1;
+    width:100%;
+    min-width:0;
+    min-height:0;
+    overflow:auto;
+    overscroll-behavior-y:contain;
+    padding-bottom:22px;
+  }
+  body[data-page=arrival] #screen{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  #notice:not(:empty){
+    position:static;
+    grid-area:3/1;
+    transform:none;
+    justify-self:center;
+    margin:4px auto;
+    flex-wrap:wrap;
+  }
+  #phone-navigation:not(:empty){display:block;grid-area:4/1}
+  #phone-navigation .main-nav{position:static}
+}

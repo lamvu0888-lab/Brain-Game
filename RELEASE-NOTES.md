@@ -1,5 +1,9 @@
 # Brain Quest 4.0 · My Adventure World
 
+## Mobile navigation update · 4.0.1
+
+On phones, the navigation and the adventure have separate screen space so that the lowest mission controls stay reachable. The offline updater carries this change to installed copies.
+
 ## Playing in the village
 
 New explorers choose one of three characters, six starter companions and three homes. Existing browser profiles migrate from Brain Quest 3.0 or the original web prototype. Twelve companion species have original rendered artwork and separate happy and sleeping poses. Players can touch, groom, feed, bathe and dress their pet, play at the park and walk together. Friendship grows through positive interactions and learning. Care and starter play remain free.

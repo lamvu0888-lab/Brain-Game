@@ -31,3 +31,29 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}]){
     expect(errors).toEqual([]);
   });
 }
+
+test('phone navigation leaves the last village actions tappable at the scroll edge',async({page},info)=>{
+  test.skip(!info.project.name.startsWith('phone'),'Small phone touch targets');
+  await page.setViewportSize({width:320,height:568});
+  await returningExplorer(page);await page.goto('./');
+  const all=page.locator('[data-all]');
+  const hit=await all.evaluate(button=>{
+    button.scrollIntoView({block:'end'});
+    const rect=button.getBoundingClientRect(),nav=document.querySelector('.main-nav').getBoundingClientRect();
+    return {sceneBottom:document.querySelector('#screen').getBoundingClientRect().bottom,navTop:nav.top,
+      receivesTap:button.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))};
+  });
+  expect(hit.sceneBottom).toBeLessThanOrEqual(hit.navTop+1);
+  expect(hit.receivesTap).toBe(true);
+  await all.tap();
+  await expect(page.getByRole('heading',{name:'Mission board'})).toBeVisible();
+  await page.locator('.mission-list [data-game]').last().tap();
+  await page.locator('[data-back]').tap();
+  await expect(page.locator('#start-daily')).toBeVisible();
+  expect(await page.locator('#screen').evaluate(main=>main.scrollTop)).toBe(0);
+  await page.setViewportSize({width:844,height:390});
+  await expect(page.locator('#mast [data-nav="pet"]')).toBeVisible();
+  await page.setViewportSize({width:320,height:568});
+  await page.locator('#phone-navigation [data-nav="pet"]').tap();
+  await expect(page.locator('#pet-care')).toBeVisible();
+});
