@@ -69,3 +69,13 @@ test('a rejected sound reports the asset and the next gesture can recover an int
  await page.locator('[data-audio-test=voice]').click();
  await expect(page.locator('.sound-diagnostics')).toContainText('voice-test');
 });
+
+test('move a cottage, turn it immediately and undo without changing the balance',async({page})=>{
+ await returningExplorer(page,{stars:28});await page.goto('./');
+ await page.locator('[data-vt=grounds]').click();await page.locator('[data-vt=edit]').click();
+ const empty=page.locator('.vt-empty').first(),lot=await empty.getAttribute('data-lot'),target=page.locator('[data-lot="'+lot+'"]');
+ await page.locator('[data-piece=cottage]').dragTo(target);await expect(target).toHaveClass(/vt-built/);
+ await page.locator('[data-vt=rotate]').click();await target.click();await expect(target).toHaveCSS('--facing','-1');
+ await page.locator('[data-vt=undo-layout]').click();await expect(target).toHaveCSS('--facing','1');
+ await expect(page.locator('.stars b')).toHaveText('28')
+});

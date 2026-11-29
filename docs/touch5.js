@@ -12,6 +12,7 @@ export function dragTo(root,{source,target,accept=()=>true,drop,preview,eligible
    return t&&root.contains(t)&&accept(drag.el,t)?t:null;
  }
  root.addEventListener('pointerdown',e=>{
+   blockUntil=0; // A new press is a new interaction, even immediately after a drop.
    const el=e.target.closest(source);
    if(drag||e.button!==0||!el||el.disabled||!eligible(el))return;
    drag={el,id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)
