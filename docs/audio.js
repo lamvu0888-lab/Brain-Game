@@ -22,7 +22,8 @@ export function makeAudio(profile){
   const speech=window.speechSynthesis;
   const channels={};
   const status={music:'idle',effects:'idle',narration:'idle',asset:'none yet',error:''};
-  const buffers=new Map();
+  const buffers=new Map(),rewardBuffers=new WeakMap();
+  let rewardNode,rewardGain,rewardTicket=0,rewardPending=false;
   let musicLocation='';
   let ac,active=false,resuming,resumeAt=0,primed=false,ticket=0,utterance,last='',watchdog,held=false,duck=false;
   let sequence=null,visibilityPaused=false,testMusic=false,testTimer,cacheVersion='awaiting service worker';
@@ -32,7 +33,7 @@ export function makeAudio(profile){
   const changed=()=>{
     const speaking=['speaking','playing','offline math voice'].includes(status.narration)&&!held&&!document.hidden;
     document.body?.classList.toggle('companion-speaking',speaking);
-    document.dispatchEvent(new Event('bq:audio-status'))
+    document.dispatchEvent(new CustomEvent('bq:audio-status',{detail:{asset:status.asset,effects:status.effects}}))
   };
   const report=(source,e)=>{status.error=source+' · '+(e?.message||e?.name||e);changed()};
   function volume(name){
@@ -54,6 +55,7 @@ export function makeAudio(profile){
     }
     if(utterance)utterance.volume=volume('narration');
     if(sequence?.gain)sequence.gain.gain.value=volume('narration');
+    if(rewardGain)rewardGain.gain.value=volume('effects');
   }
   function duckMusic(value){if(duck===value)return;duck=value;mix(true)}
   function channel(name){
@@ -89,7 +91,47 @@ export function makeAudio(profile){
     const c=channels.music;if(c?.id===track&&!c.el.paused)return;
     play('music',track);
   }
-  function location(place){musicLocation=place||'';ambience()}
+  function location(place){
+    musicLocation=place||'';
+    if(musicLocation==='bakery'&&profile().sfx&&ac)rewardBuffer(ac).catch(()=>{});
+    ambience();
+  }
+  function rewardBuffer(context){
+    if(!rewardBuffers.has(context)){
+      rewardBuffers.set(context,fetch(path('pizza-reward')).then(response=>{
+        if(!response.ok)throw Error('Reward recording returned '+response.status);
+        return response.arrayBuffer();
+      }).then(data=>context.decodeAudioData(data)).catch(error=>{
+        rewardBuffers.delete(context);throw error;
+      }));
+    }
+    return rewardBuffers.get(context);
+  }
+  function cancelReward(){
+    rewardTicket++;rewardPending=false;
+    if(rewardNode){rewardNode.onended=null;rewardNode.stop();rewardNode.disconnect();rewardNode=null}
+    rewardGain?.disconnect();rewardGain=null;
+  }
+  function reward(){
+    if(ac?.state!=='running'||!ac.decodeAudioData){play('effects','pizza-reward');return}
+    const context=ac,serial=++rewardTicket;rewardPending=true;halt('effects');
+    rewardBuffer(context).then(buffer=>{
+      if(serial!==rewardTicket)return;
+      if(context.state!=='running')throw Error('Reward audio is suspended');
+      const source=context.createBufferSource(),gain=context.createGain();
+      source.buffer=buffer;source.connect(gain);gain.connect(context.destination);gain.gain.value=volume('effects');
+      source.onended=()=>{
+        if(source!==rewardNode)return;
+        source.disconnect();gain.disconnect();rewardNode=rewardGain=null;
+        status.effects='finished';changed();
+      };
+      source.start();rewardPending=false;rewardNode=source;rewardGain=gain;
+      status.effects='playing';status.asset='pizza-reward';changed();
+    }).catch(()=>{
+      if(serial!==rewardTicket)return;
+      rewardPending=false;play('effects','pizza-reward');
+    });
+  }
   function activate(){
     if(document.hidden)return;
     active=true;
@@ -120,7 +162,9 @@ export function makeAudio(profile){
     let id=String(kind).replace(/^pet:/,'pet-');if(id==='complete')id='success';
     if(!effects.has(id))id='tap';
     const s=opts();if(!active||(!force&&!profile().sfx)||document.hidden||id.startsWith('pet-')&&!s.reactions||['wind','bird','step','door'].includes(id)&&!s.environment)return;
-    if(!force&&channels.effects?.id==='pizza-reward'&&['loading','playing'].includes(status.effects))return;
+    if(!force&&(rewardPending||rewardNode||channels.effects?.id==='pizza-reward'&&['loading','playing'].includes(status.effects)))return;
+    if(force)cancelReward();
+    if(id==='pizza-reward'){reward();return}
     play('effects',id);
   }
   function stopSequence(){
@@ -194,7 +238,7 @@ export function makeAudio(profile){
     const c=channels.narration;if(!c?.id||c.el.ended)return false;
     if(c.el.paused){held=false;c.el.play().catch(e=>report('Resume narration',e));changed();return false}c.el.pause();held=true;changed();return true;
   }
-  function stop({keepLocation=false,keepReward=false}={}){cancel();clearTimeout(testTimer);testMusic=false;if(!keepLocation)musicLocation='';if(!keepReward||channels.effects?.id!=='pizza-reward')halt('effects');halt('music');last=''}
+  function stop({keepLocation=false,keepReward=false}={}){cancel();clearTimeout(testTimer);testMusic=false;if(!keepLocation)musicLocation='';if(!keepReward){cancelReward();halt('effects')}else if(!rewardPending&&!rewardNode&&channels.effects?.id!=='pizza-reward')halt('effects');halt('music');last=''}
   function recover(){if(active&&!document.hidden){if(ac&&ac.state!=='running')ac.resume().catch(e=>report('Resume audio',e));ambience()}}
   document.addEventListener('visibilitychange',()=>{if(document.hidden){visibilityPaused=true;stop({keepLocation:true})}else if(visibilityPaused){visibilityPaused=false;recover()}});
   window.addEventListener('pageshow',recover);speech?.addEventListener?.('voiceschanged',()=>{changed();if(active&&!document.hidden&&last&&status.narration==='unavailable'&&local().length)say(last)});
