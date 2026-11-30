@@ -1,6 +1,6 @@
 .vt{--vt-ink:#284538;--vt-cream:#fff9e7;isolation:isolate;min-width:0;color:var(--vt-ink);border-radius:22px;overflow:hidden;background:#fff9e9;border:1px solid #b8bd9e;box-shadow:0 5px 0 #a8a78726;animation:vt-arrive .28s ease-out;font-family:var(--display,system-ui,sans-serif)}
 .vt button{font-size:inherit;line-height:1.15;touch-action:manipulation}.vt img{user-select:none;-webkit-user-drag:none}.vt .vt-context{padding:12px 17px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#fff7de}.vt-context h2{font-size:clamp(1.4rem,4vw,2.1rem)}.vt-context>div,.vt-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.vt-balance{border-radius:999px;background:#ffe59a;color:#78591f;font-weight:800;padding:7px 12px;white-space:nowrap}.vt .vt-back,.vt-actions button,.vt-room-choices button,.vt-dir button,.vt-districts button{border-color:#dad7ae;background:#fffcef;color:#2c5144;border-radius:14px;box-shadow:0 2px 0 #d6cfa4}
-.vt-map-wrap{position:relative;background:#53acbc}.vt-viewport{aspect-ratio:3 / 2;max-height:72vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f6d996 #206a68;position:relative}.vt-stage{position:relative;isolation:isolate;aspect-ratio:3 / 2;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;overflow:hidden}
+.vt-map-wrap{position:relative;background:#53acbc}.vt-viewport{width:100%;aspect-ratio:3 / 2;max-height:72vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#f6d996 #206a68;position:relative}.vt-stage{position:relative;isolation:isolate;aspect-ratio:3 / 2;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;overflow:hidden}
 .vt-background,.vt-twilight{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.vt-background{z-index:-3}.vt-twilight{z-index:-1;background:linear-gradient(160deg,#2927649c,#16224e9c,#181e4e6e);opacity:0;transition:opacity .65s}.vt-night .vt-twilight{opacity:1}.vt-night .vt-background{filter:brightness(.82) saturate(.88)}
 .vt .vt-pin{position:absolute;transform:translate(-50%,-40%);min-height:44px;border:0;padding:0 2px;background:transparent;box-shadow:none;z-index:4;color:#3e352c;font-size:clamp(.65rem,1.2vw,1rem);border-radius:14px;white-space:nowrap}
 .vt-pin span{background:#ffefc9;border:1px solid #977448;border-bottom:3px solid #9e7246;border-radius:8px;box-shadow:0 2px 4px #382b2854;display:inline-block;padding:4px 8px}.vt .vt-pin:focus-visible{background:#fff8;outline-offset:0}.vt-pin:hover span{background:white}
@@ -27,3 +27,6 @@
  .vt-viewport:not(.vt-whole) [data-place=greenhouse]{transform:translate(-98%,-40%)}
  .vt-viewport:not(.vt-whole) [data-place=market]{transform:translate(-65%,-40%)}
 }
+
+/* Desktop uses the outer page to see the whole map before zooming. */
+@media(min-width:1000px){.vt-viewport{max-height:none}}

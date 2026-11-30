@@ -45,3 +45,38 @@ body[data-page=arrival] .main-nav{display:none}.arrival4 [data-arrival-quiet]{ba
  body.companion-speaking:not(.reduced-motion) [data-pose=idle] .p4-body{animation:talking-pet .42s ease-in-out infinite alternate;transform-origin:50% 84%}
  @keyframes talking-pet{to{transform:rotate(1.8deg) scale(1.01,.985)}}
 }
+
+/* Give the order and its ingredients a clear place above the busy kitchen art. */
+.math-mission[data-math=pizza] .mm-prompt{
+  padding:.65em .8em;border:1px solid #e6cf9b;border-inline-start:4px solid #b75d32;
+  border-radius:12px;background:#fff3d6;color:#392c24;
+}
+.kitchen-pizza{
+  grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);
+  background-position:center 56%;
+}
+.kitchen-pizza .mm-pizzaboard{grid-column:2;grid-row:1;width:min(100%,275px)}
+.math-mission .topping-pot{
+  position:relative;inset:auto;grid-column:1;grid-row:1;align-self:end;justify-self:start;
+  display:inline-flex;align-items:center;gap:.4rem;min-height:44px;margin:8px;
+  padding:5px 9px;color:#54281e;background:#fff4d9;border:2px solid #ffc36b;
+  box-shadow:0 3px 0 #713d28,0 4px 10px #432c2950;font-size:clamp(.83rem,2vw,1rem);
+  font-weight:800;touch-action:none;user-select:none;
+}
+.topping-pot img{width:28px;height:28px;flex:none;pointer-events:none}
+.kitchen-pizza .mm-wedge[aria-pressed=true] path{fill:#a924301f;stroke:#7d231b;stroke-width:2.2}
+.kitchen-pizza .mm-wedge.drop-ready path{fill:#ffe8a682;stroke:#632b22;stroke-width:3.5}
+.kitchen-pizza .mm-wedge:focus-visible path{stroke:#123a6e;stroke-width:4}
+.new-gallery .list-item img{display:block}
+@media(max-width:760px){
+  body[data-page=mission] #screen{padding-top:8px}
+  body[data-page=mission] .shellbar{padding-block:4px 6px;margin-bottom:8px}
+  body[data-page=mission] .back-btn{min-height:44px;padding:6px 11px}
+  body[data-page=mission] .mission-head{margin-bottom:8px}
+  body[data-page=mission] .session-panel{padding:11px}
+  .math-mission[data-math=pizza] .mm-prompt{font-size:1rem;line-height:1.35;margin-bottom:9px}
+  .kitchen-pizza{grid-template-columns:68px minmax(0,1fr);padding:3px;background-position:center}
+  .kitchen-pizza .mm-pizzaboard{width:min(100%,242px);margin:4px auto}
+  .math-mission .topping-pot{justify-self:center;flex-direction:column;gap:1px;min-width:58px;
+    margin:2px 0 8px;padding:4px 3px;font-size:.7rem;white-space:nowrap}
+}

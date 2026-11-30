@@ -1,4 +1,5 @@
 /* A small museum expedition and water-cycle model. Diagrams are drawn for this game. */
+import {fieldMystery} from './field-mysteries.mjs';
 const svg=(body,label)=>'<svg class="lab-illustration" viewBox="0 0 680 300" role="img" aria-label="'+label+'">'+body+'</svg>';
 const rect=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
 const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
@@ -70,10 +71,14 @@ export function fieldLab(kind,ctx){
  const correct=fossil?'Soft sediment':advanced?'Cloud droplets':'Evaporate';
  const labels=fossil?['Hot lava','Soft sediment']:advanced?['Cloud droplets','Pebbles']:['Evaporate','Turn to soil'];
  const conclusion=fossil?'These mineralized remains preserve the shape of a fish skeleton. Fossils in sedimentary rock give us evidence of life long ago.':'Sunlight helped liquid water evaporate. As moist air cooled, droplets condensed to form a cloud. Larger drops fell as rain.';
+ const mystery=fieldMystery(kind,ctx.grade,ctx.level,ctx.seed);
+ const oldMystery=s.mystery?.id===mystery.id?s.mystery:null;
+ s.mystery={id:mystery.id,open:oldMystery?.open===true,solved:oldMystery?.solved===true,
+   missed:Array.isArray(oldMystery?.missed)?[...new Set(oldMystery.missed.filter(i=>Number.isInteger(i)&&i>=0&&i<mystery.choices.length&&i!==mystery.answer))]:[]};
  let claimed=false;
  const hint=()=>fossil?'Find all three bones. The skull is at the head, the spine joins the pieces, and the tail goes last.':'Warm the lake, cool the moist air, then let cloud droplets grow and fall.';
  ctx.hint(hint);
- const store=()=>ctx.save({...s,bones:[...s.bones],slots:[...s.slots]});
+ const store=()=>ctx.save({...s,bones:[...s.bones],slots:[...s.slots],mystery:{...s.mystery,missed:[...s.mystery.missed]}});
  function set(msg){s.msg=msg;store();draw()}
  function fail(msg){set(msg);ctx.mistake(msg)}
  function found(){
@@ -82,6 +87,20 @@ export function fieldLab(kind,ctx){
  function run(action,value){
   if(claimed)return;
   if(action==='save'&&s.p===2){claimed=true;ctx.complete(conclusion);return}
+  if(action==='mystery-open'&&s.p===2){
+    s.mystery.open=true;store();draw();
+    root.querySelector('[data-field-action="mystery-answer"]')?.focus({preventScroll:true});
+    return
+  }
+  if(action==='mystery-answer'&&s.p===2&&s.mystery.open&&!s.mystery.solved){
+    const selected=Number(value);
+    if(!Number.isInteger(selected)||selected<0||selected>=mystery.choices.length||s.mystery.missed.includes(selected))return;
+    if(selected===mystery.answer){s.mystery.solved=true;ctx.sound('collect')}
+    else s.mystery.missed.push(selected);
+    store();draw();
+    root.querySelector(s.mystery.solved?'[data-field-action="save"]':'[data-field-action="mystery-answer"]:not([disabled])')?.focus({preventScroll:true});
+    return
+  }
   if(action==='prediction'&&s.p===0&&labels.includes(value)){s.pred=value;s.p=1;set('');return}
   if(s.p!==1)return;
   const i=Number(value);
@@ -111,9 +130,20 @@ export function fieldLab(kind,ctx){
    if(s.day===1)return '<div class="lab-dial"><label>Moist air <output class="lab-value">'+s.cool+' °C</output></label><input type="range" aria-label="Moist air temperature" min="0" max="30" step="5" value="'+s.cool+'" data-field-dial></div>'+btn('cloud',0,'Observe the air',true);
    return btn('rain',0,'Let the droplets grow',true);
  }
+ function evidenceTools(){
+  if(s.p!==2)return '';
+  if(!s.mystery.open)return '<p>'+btn('mystery-open','yes','Try an evidence mystery')+'</p>';
+  const heading='Evidence mystery: '+mystery.question;
+  const feedback=s.mystery.solved?'Case solved! '+mystery.why:s.mystery.missed.length?'Clue: '+mystery.clue:'Use what you saw in the lab. This bonus does not change your score.';
+  return '<section aria-label="Evidence mystery"><h4>'+heading+'</h4>'+
+    (s.mystery.solved?'':'<div class="lab-options">'+mystery.choices.map((choice,i)=>
+      '<button type="button" class="lab-button" data-field-action="mystery-answer" data-value="'+i+'"'+
+      (s.mystery.missed.includes(i)?' disabled':'')+'>'+choice+'</button>').join('')+'</div>')+
+    '<p role="status">'+feedback+'</p></section>';
+ }
  function draw(){
   const title=s.p===0?question:s.p===2?(fossil?'Your fossil is on display.':'Rain returns to the lake.'):fossil?(s.bones.length<3?'Brush the three marked sites in the rock.':'Assemble the fish for the museum display.'):(s.day===0?'Touch the sun to warm the lake.':s.day===1?'Cool the rising moist air.':'Grow cloud droplets until they can fall.');
-  root.innerHTML='<section class="bq-lab" data-lab="'+kind+'"><div class="lab-status"><span>'+['Make a prediction','Run your investigation','In your notebook'][s.p]+'</span></div><div class="lab-picture">'+(fossil?quarry(s,ctx.seed):lake(s.day))+'</div><div class="lab-copy"><h3>'+title+'</h3><div class="lab-field-tools">'+tools()+'</div><p role="status">'+s.msg+'</p>'+(!fossil?'<p class="lab-model">This model follows a single parcel of moist air. Its condensation temperature depends on how much water vapor it holds.</p>':'')+'</div></section>';
+  root.innerHTML='<section class="bq-lab" data-lab="'+kind+'"><div class="lab-status"><span>'+['Make a prediction','Run your investigation','In your notebook'][s.p]+'</span></div><div class="lab-picture">'+(fossil?quarry(s,ctx.seed):lake(s.day))+'</div><div class="lab-copy"><h3>'+title+'</h3><div class="lab-field-tools">'+tools()+'</div><p role="status">'+s.msg+'</p>'+evidenceTools()+(!fossil?'<p class="lab-model">This model follows a single parcel of moist air. Its condensation temperature depends on how much water vapor it holds.</p>':'')+'</div></section>';
  }
  function click(e){const item=e.target.closest('[data-field-action]');if(item&&root.contains(item))run(item.dataset.fieldAction,item.dataset.value)}
  function input(e){if(e.target.matches('[data-field-dial]')){s.cool=Number(e.target.value);root.querySelector('.lab-value').textContent=s.cool+' °C';store()}}

@@ -69,7 +69,7 @@ function wireMath(kind,ctx) {
     <div class="mm-tools">${counter(model.tiles.length,'picked')}${action('undo','Put one back',model.tiles.length?'':'disabled')}${o.gift?`${action('gift','Share with Owl',model.gifts>=o.gift||model.tiles.length-model.gifts<1?'disabled':'')}<span>${model.gifts} / ${o.gift} shared</span>`:''}</div>`;
   }
   function pizza() {
-    return `<div class="mm-room mm-kitchen kitchen-pizza"><button type="button" data-chef="topping" class="topping-pot" aria-label="Drag tomatoes to a slice or tap a slice">Tomatoes</button><div class="mm-pizzaboard">${pizzaWheel(o.slices,model.tiles)}</div></div><div class="mm-tools">${counter(model.tiles.length+' / '+o.slices,'slices topped')}<span>Order <strong>${o.num}/${o.den}</strong> tomato</span></div>`;
+    return `<div class="mm-room mm-kitchen kitchen-pizza"><button type="button" data-chef="topping" class="topping-pot" aria-label="Drag tomatoes to a slice or tap a slice"><img src="./assets/island5/tomato.svg" alt="" draggable="false">Tomatoes</button><div class="mm-pizzaboard">${pizzaWheel(o.slices,model.tiles)}</div></div><div class="mm-tools">${counter(model.tiles.length+' / '+o.slices,'slices topped')}<span>Order <strong>${o.num}/${o.den}</strong> tomato</span></div>`;
   }
   function garden() {
     const rows=model.rows,cols=model.columns;
@@ -113,6 +113,7 @@ function wireMath(kind,ctx) {
   function win(){
     if(ready)return;
     ready=true;
+    if(kind==='pizza')ctx.sound('pizza-reward');
     $(host,'.math-mission').classList.add('mm-celebrate');
     $(host,'.mm-message').textContent=o.explanation;
     winTimer=setTimeout(()=>{if(!closed)ctx.complete(o.explanation)},450);
@@ -172,7 +173,9 @@ function wireMath(kind,ctx) {
     else if(act==='hour'||act==='minute')model.hand=act;
     else if(act==='tick'||act==='backtick')model.minutes=(model.minutes+720+(act==='tick'?1:-1)*(model.hand==='hour'?60:o.step))%720;
     else return;
-    localMessage=feedback; ctx.sound(['pick','feed','scan','slice','coin'].includes(act)?'collect':['part','pack'].includes(act)?'build':'tap');publish();draw(focus);
+    localMessage=feedback;
+    ctx.sound(act==='slice'?(model.tiles.includes(i)?'pizza-place':'tap'):['pick','feed','scan','coin'].includes(act)?'collect':['part','pack'].includes(act)?'build':'tap');
+    publish();draw(focus);
     if(to)fly(item,origin,$(host,to));
     if(act==='feed'&&!model.removing&&model.plates[i]===o.each&&!firstThankYou){
       firstThankYou=true;
@@ -215,8 +218,10 @@ function wireMath(kind,ctx) {
     }else if(target?.closest('[data-drop="apple"]'))adjust('pick',Number(g.el.dataset.i),g.el,g.rect);
   }
   const detach=dragTo(host,{source:'[data-chef],[data-grocery]',target:'[data-act="slice"],[data-scanner]',
+    eligible:()=>!ready,
+    pickup:src=>{if(src.hasAttribute('data-chef'))ctx.sound('pizza-pickup')},
     accept:(src,t)=>src.hasAttribute('data-chef')?t.dataset.act==='slice':t.hasAttribute('data-scanner'),
-    drop:(src,t)=>{if(ready)return;if(src.hasAttribute('data-chef')){if(!model.tiles.includes(+t.dataset.i))adjust('slice',+t.dataset.i,t);ctx.sound('cook')}
+    drop:(src,t)=>{if(ready)return;if(src.hasAttribute('data-chef')){if(!model.tiles.includes(+t.dataset.i))adjust('slice',+t.dataset.i,t)}
       else adjust('scan',+src.dataset.i,src)}
   });
   host.addEventListener('click',ev=>{
