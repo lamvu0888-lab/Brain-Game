@@ -10,6 +10,10 @@ On first launch, enter a nickname and tap **Enable Sound & Play**. Returning pla
 
 New in this version are a birthday invitation story, grocery and topping drags, furniture placement, a drawing studio with saved pictures, and mini golf in Play Park. [Release notes, screenshots and rollback](releases/5.0/README.md).
 
+### Web polish
+
+Pizza Restaurant has offline spoken orders, tomato pickup and placement sounds, a completion jingle and distinct bakery music. The mission board now shows matching bakery, market and Word Monster illustrations. Visit Fossil Museum and Cloud Observatory for optional evidence mysteries with reusable clues and no penalty for experimenting.
+
 ## What to try first
 
 1. Open **My Pet**. Stroke your companion, tap its nose, give it a drink or head to the playground for fetch. Care and play are free.

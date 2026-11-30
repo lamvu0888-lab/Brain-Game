@@ -54,7 +54,7 @@ function save(){
  return false;
 }
 window.addEventListener('storage',event=>{if(event.key===SAVE_KEY)syncFromStorage()});
-function reset(name){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop();page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
+function reset(name,{keepReward=false}={}){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop({keepReward});page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
 function placeNavigation(nav){
  if(!nav)return;
  if(phoneLayout.matches&&page!=='arrival')phoneNavigation.replaceChildren(nav);
@@ -152,6 +152,8 @@ function legacyMap(){
  cleanup=renderWorld(main.querySelector('#atlas'),{play:startAdventure,say:audio.say,profile:child(),select:destination});
 }
 function missionArt(id){
+ const covers5={pizza:'pizza',shop:'market',word:'library'};
+ if(covers5[id])return './assets/island5/'+covers5[id]+'.webp';
  const covers4={supplies:'supply-counter4.webp',cookie:'cookie-workshop.webp',penguin:'penguin-cove.webp',apple:'picnic-orchard.webp',plant:'greenhouse-lab.webp',nonfiction:'tide-pool.webp',story:'dragon-glade.webp',bridge:'lantern-bridge.webp'};
  if(covers4[id])return './assets/'+covers4[id];
  if(missions[id].book||['birthdaybook','gardenbook','reefbook','marsbook','bakerybook'].includes(id))return chapterImage(id,0);
@@ -197,7 +199,8 @@ function mission(){
  bindBack();audio.location(m.place);
  const valid=()=>page==='mission'&&epoch===stamp&&p.round?.uid===r.uid&&!r.completed;
  let last=m.invite;
- function speak(txt,boundary,voiceRole,manual=false){if(valid()){last=txt;if(p.audio5?.auto!==false||manual)audio.say(txt,boundary,voiceRole)}}
+ const speechOptions={preferRecording:r.id==='pizza'};
+ function speak(txt,boundary,voiceRole,manual=false){if(valid()){last=txt;if(p.audio5?.auto!==false||manual)audio.say(txt,boundary,voiceRole,speechOptions)}}
  const helpUsed=()=>{if(valid()){r.hints++;save()}};
  const ctx={root:main.querySelector('#gameplay'),id:r.id,grade:r.grade,level:r.level,seed:r.seed,table:r.table,draft:r.draft,source:r.source,profile:p,
    save(obj){if(valid()){r.draft={...r.draft,...obj};save()}},
@@ -206,7 +209,7 @@ function mission(){
    complete(why){if(!valid())return;r.why=String(why||'Discovery saved.');const reward=finishRound(p,r);if(reward.awarded){creditPetAdventure(p,r.uid);const project=completeDailyStop(p,r);r.project=project;r.reward={...reward,stars:reward.stars+(project?.bonus||0),unlocks:[...reward.unlocks,...(project?.unlocks||[])]}}save();result(true)}
  };
  main.querySelector('#pip-hint').onclick=()=>{helpUsed();const text=hintProvider?.(r.hints)||m.invite;showFeedback(text);speak(text,undefined,'guide',true)};
- main.querySelector('#listen').onclick=()=>{if(!p.voice)return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');audio.activate();audio.say(last)};
+ main.querySelector('#listen').onclick=()=>{if(!p.voice)return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');audio.activate();audio.say(last,undefined,undefined,speechOptions)};
  main.querySelector('#pause').onclick=e=>{const paused=audio.pause();e.currentTarget.setAttribute('aria-label',paused?'Resume narration':'Pause narration');e.currentTarget.innerHTML=icon(paused?'play':'pause',15)};
  main.querySelector('#stop-speech').onclick=audio.cancel;
  games[r.id]().then(render=>{
@@ -221,14 +224,15 @@ function mission(){
  });
 }
 function result(fresh=false){
- reset('result');const p=child(),r=p.round;if(!r?.completed)return home();const m=missions[r.id],trip=tripFor(p,r),last=trip&&trip.index===trip.ids.length-1;
+ const p=child(),r=p.round;if(!r?.completed)return home();
+ const pizzaReward=fresh&&r.id==='pizza';reset('result',{keepReward:pizzaReward});const m=missions[r.id],trip=tripFor(p,r),last=trip&&trip.index===trip.ids.length-1;
  const goal=Object.hasOwn(petItems,p.petCare?.goal)?petItems[p.petCare.goal]:null;
  main.innerHTML=bar()+'<section class="session-panel completion"><img class="result-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div class="award">'+icon('star')+' +'+(r.reward?.stars??10)+' stars</div><h1>'+(r.project?.completedDaily?'Daily adventure complete!':r.project?.completedWeekly?'Weekly project complete!':last?'Adventure complete!':'Mission complete!')+'</h1><p>'+esc(r.why)+'</p>'+(last?'<p>'+esc(trip.end)+'</p>':'')+(r.reward?.unlocks?.length?'<p><b>Unlocked · '+r.reward.unlocks.map(esc).join(', ')+'</b></p>':'')+(goal?'<div class="reward-saving"><label>Saving for '+esc(goal.name)+' · '+Math.min(p.stars,goal.price)+' / '+goal.price+' stars <progress max="'+goal.price+'" value="'+Math.min(p.stars,goal.price)+'"></progress></label></div>':'')+'<div class="button-row"><button class="primary-btn" id="continue-mission">'+(r.schedule?'Adventure journal':trip&&!last?'Next stop':'Back to Map')+' '+icon('arrow',18)+'</button><button class="soft-btn" id="visit-island">Visit my world</button><button class="soft-btn" id="visit-store">Pet shop</button></div></section>';
  bindBack();function settle(){if(last){p.finishedTrips=(p.finishedTrips||0)+1;p.route=null;p.round=null;save()}}
  if(last){settle()} // Arriving at the ending completes the itinerary once, even if the child closes the game.
  main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage();if(trip&&!last){trip.index++;save();startAdventure()}else home()};
  main.querySelector('#visit-island').onclick=villagePage;main.querySelector('#visit-store').onclick=()=>petPage('shop');
- if(fresh){audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
+ if(fresh){if(!pizzaReward)audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
 }
 function starFlight(){
  const a=main.querySelector('.award')?.getBoundingClientRect(),b=mast.querySelector('.stars')?.getBoundingClientRect();if(!a||!b)return;

@@ -19,6 +19,20 @@ The 5.0 release bundles its island waltz, stylized animal calls and interaction 
 
 The eight images under `docs/assets/island5` were generated for Brain Quest. The birthday book, seaside studio, mini golf, pizzeria, market, greenhouse, Word Monster and coastal welcome scene use this original artwork. Screenshots in `releases/5.0` show the game in a browser with fictional demo progress. The development request’s reference screenshots and image-search results are not distributed with the game.
 
+## Pizza Restaurant audio and artwork
+
+The web polish bundles three selected clips from Kenney, converted to local mono MP3 with short-cue volume trims. The original archives include a Creative Commons Zero (CC0 1.0) notice. Only the selected sounds are distributed.
+
+| Local asset | Source |
+| --- | --- |
+| pizza-pickup.mp3 | [Interface Sounds](https://opengameart.org/content/interface-sounds), Audio/pluck_001.ogg |
+| pizza-place.mp3 | [Interface Sounds](https://opengameart.org/content/interface-sounds), Audio/drop_002.ogg |
+| pizza-reward.mp3 | [Music Jingles](https://kenney.nl/assets/music-jingles), Audio/Pizzicato jingles/jingles_PIZZI03.ogg |
+
+The bakery music-box loop is `musicbox2_cute_tune.ogg` from [4 Music Box Tracks](https://opengameart.org/content/4-music-box-tracks) by Aureolus_Omicron (CC0 1.0), converted to a local mono MP3. The tomato control uses an original Brain Quest vector drawing.
+
+The eight standalone Pizza order recordings are exact cuts from the bundled Flite-rendered math phrase bank. No external audio requests are involved in play.
+
 ## Brain Quest 4.0 additions
 
 All illustrations below were generated for this project from original art direction. The uploaded reference images informed proportions, materials, lighting and atmosphere. They are not distributed in the repository. Locally bundled WebP images are available to use, modify and redistribute with Brain Quest.

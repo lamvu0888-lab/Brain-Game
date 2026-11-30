@@ -1,5 +1,5 @@
 // A captured pointer travels with a lightweight preview; taps stay with the scene's normal buttons.
-export function dragTo(root,{source,target,accept=()=>true,drop,preview,eligible=()=>true}){
+export function dragTo(root,{source,target,accept=()=>true,drop,preview,pickup,eligible=()=>true}){
  const controller=new AbortController(),options={signal:controller.signal};
  let drag=null,ghost,over,blockUntil=0;
  function clear(){
@@ -24,7 +24,7 @@ export function dragTo(root,{source,target,accept=()=>true,drop,preview,eligible
      ghost=document.createElement('div');ghost.className='island-drag';ghost.setAttribute('aria-hidden','true');
      const img=preview?.(drag.el)||drag.el.querySelector('img,svg');
      if(img)ghost.append(img.cloneNode(true));else ghost.textContent=drag.el.textContent;
-     document.body.append(ghost)
+     document.body.append(ghost);pickup?.(drag.el)
    }
    ghost.style.transform='translate('+e.clientX+'px,'+e.clientY+'px)';const t=hit(e);
    if(over!==t){over?.classList.remove('drop-ready');over=t;over?.classList.add('drop-ready')}

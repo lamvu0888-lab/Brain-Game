@@ -1,4 +1,5 @@
 import {recordings, fragments} from './audio-bank5.js';
+import {pizzaRecordings} from './pizza-audio.mjs';
 
 export const audioDefaults = Object.freeze({master:85, narration:100, musicLevel:36, effects:82,
   rate:1, voiceName:'', auto:true, characters:true, reactions:true, environment:true, browserVoice:false});
@@ -15,13 +16,14 @@ export function audioOptions(raw={}) {
 }
 const directory=new URL('./assets/sound5/',import.meta.url);
 const style={narrator:[.94,1],guide:[.97,1.06],child:[.99,1.13],keeper:[.92,.94],elder:[.89,.92],shopkeeper:[.97,.98],pet:[1,1.16]};
-const effects=new Set(['tap','success','collect','retry','build','feed','water','brush','bath','fetch','step','door','purchase','cook','experiment','bird','wind',...['puppy','kitten','fox','panda','rabbit','dino','dragon','penguin','owl','tiger','unicorn','robot'].map(id=>'pet-'+id)]);
+const effects=new Set(['tap','success','collect','retry','build','feed','water','brush','bath','fetch','step','door','purchase','cook','pizza-pickup','pizza-place','pizza-reward','experiment','bird','wind',...['puppy','kitten','fox','panda','rabbit','dino','dragon','penguin','owl','tiger','unicorn','robot'].map(id=>'pet-'+id)]);
 const path=id=>new URL(id+'.mp3',directory).href;
 export function makeAudio(profile){
   const speech=window.speechSynthesis;
   const channels={};
   const status={music:'idle',effects:'idle',narration:'idle',asset:'none yet',error:''};
   const buffers=new Map();
+  let musicLocation='';
   let ac,active=false,resuming,resumeAt=0,primed=false,ticket=0,utterance,last='',watchdog,held=false,duck=false;
   let sequence=null,visibilityPaused=false,testMusic=false,testTimer,cacheVersion='awaiting service worker';
   const opts=()=>audioOptions(profile().audio5);
@@ -36,14 +38,24 @@ export function makeAudio(profile){
   function volume(name){
     const s=opts();return s.master/100*(name==='music'?s.musicLevel*(duck ? .23 : 1):s[name])/100;
   }
-  function mix(){
+  function mix(transition=false){
     for(const [name,c] of Object.entries(channels)){
-      const v=volume(name);c.el.volume=c.gain?1:v;c.el.muted=v===0;if(c.gain)c.gain.gain.value=v;
+      const v=volume(name);c.el.volume=c.gain?1:v;
+      const param=c.gain?.gain;
+      if(!param){c.el.muted=v===0;continue}
+      c.el.muted=false;
+      if(c.targetGain===v)continue;
+      c.targetGain=v;
+      const at=ac?.currentTime;
+      if(Number.isFinite(at))param.cancelScheduledValues?.(at);
+      if(name==='music'&&transition&&v>0&&Number.isFinite(at)&&param.setTargetAtTime){
+        param.setTargetAtTime(v,at,duck ? .045 : .12);
+      }else param.value=v;
     }
     if(utterance)utterance.volume=volume('narration');
     if(sequence?.gain)sequence.gain.gain.value=volume('narration');
   }
-  function duckMusic(value){duck=value;mix()}
+  function duckMusic(value){if(duck===value)return;duck=value;mix(true)}
   function channel(name){
     if(channels[name])return channels[name];
     const el=new Audio();el.preload='auto';el.setAttribute('playsinline','');el.loop=name==='music';
@@ -54,27 +66,30 @@ export function makeAudio(profile){
   }
   function route(c){
     if(!ac||ac.state!=='running'||c.gain)return;
-    try{const g=ac.createGain();ac.createMediaElementSource(c.el).connect(g);g.connect(ac.destination);c.gain=g;mix()}
+    try{const g=ac.createGain();ac.createMediaElementSource(c.el).connect(g);g.connect(ac.destination);c.gain=g;c.targetGain=undefined;mix()}
     catch(e){report('Audio mixing',e)}
   }
   function halt(name){
     const c=channels[name];if(c){c.revision++;c.el.pause();c.id='';}
     status[name]='idle';
   }
-  function play(name,id,{rate=1}={}){
+  function play(name,id,{rate=1,onFailure}={}){
     if(document.hidden)return;
     const c=channel(name),revision=++c.revision;route(c);c.id=id;c.el.src=path(id);c.el.playbackRate=rate;
     status[name]='loading';mix();
+    const failed=e=>{if(c.revision!==revision)return;status[name]='blocked';if(name==='narration')duckMusic(false);report(id,e);onFailure?.()};
     try{Promise.resolve(c.el.play()).then(()=>{
       if(c.revision!==revision)return;c.ready=true;status[name]='playing';status.asset=id;changed();
-    }).catch(e=>{if(c.revision!==revision)return;status[name]='blocked';if(name==='narration')duckMusic(false);report(id,e)})}
-    catch(e){status[name]='blocked';report(id,e)}
+    }).catch(failed)}
+    catch(e){failed(e)}
   }
   function ambience(){
     if(!active||document.hidden||(!profile().music&&!testMusic)){halt('music');return}
-    const c=channels.music;if(c?.id==='island-waltz'&&!c.el.paused)return;
-    play('music','island-waltz');
+    const track=musicLocation==='bakery'&&!testMusic?'bakery-music-box':'island-waltz';
+    const c=channels.music;if(c?.id===track&&!c.el.paused)return;
+    play('music',track);
   }
+  function location(place){musicLocation=place||'';ambience()}
   function activate(){
     if(document.hidden)return;
     active=true;
@@ -105,6 +120,7 @@ export function makeAudio(profile){
     let id=String(kind).replace(/^pet:/,'pet-');if(id==='complete')id='success';
     if(!effects.has(id))id='tap';
     const s=opts();if(!active||(!force&&!profile().sfx)||document.hidden||id.startsWith('pet-')&&!s.reactions||['wind','bird','step','door'].includes(id)&&!s.environment)return;
+    if(!force&&channels.effects?.id==='pizza-reward'&&['loading','playing'].includes(status.effects))return;
     play('effects',id);
   }
   function stopSequence(){
@@ -151,6 +167,13 @@ export function makeAudio(profile){
       if(parts){mathAudio(parts,serial).catch(e=>{if(serial===ticket){status.narration='unavailable';duckMusic(false);report('Math voice',e)}});return}
       status.narration='unavailable';duckMusic(false);report('Narration','Install an English device voice, or enable the browser voice in Parents.');
     }
+    if(request.preferRecording&&!onBoundary&&Object.hasOwn(pizzaRecordings,last)){
+      duckMusic(true);
+      play('narration',pizzaRecordings[last],{rate:s.rate,onFailure:()=>{
+        if(serial===ticket)say(last,undefined,role,{...request,preferRecording:false});
+      }});
+      return;
+    }
     const available=local(),voice=available.find(v=>v.name===s.voiceName)||available[0];
     if(!voice&&(clip||parts||!s.browserVoice)||!speech||!window.SpeechSynthesisUtterance){fallback();return}
     const safeText=voice?last:[profile().name,profile().petName,profile().arrival?.name,profile().arrival?.petName,...Object.values(profile().petCare?.names||{})].filter(Boolean)
@@ -171,14 +194,14 @@ export function makeAudio(profile){
     const c=channels.narration;if(!c?.id||c.el.ended)return false;
     if(c.el.paused){held=false;c.el.play().catch(e=>report('Resume narration',e));changed();return false}c.el.pause();held=true;changed();return true;
   }
-  function stop(){cancel();clearTimeout(testTimer);testMusic=false;halt('effects');halt('music');last=''}
+  function stop({keepLocation=false,keepReward=false}={}){cancel();clearTimeout(testTimer);testMusic=false;if(!keepLocation)musicLocation='';if(!keepReward||channels.effects?.id!=='pizza-reward')halt('effects');halt('music');last=''}
   function recover(){if(active&&!document.hidden){if(ac&&ac.state!=='running')ac.resume().catch(e=>report('Resume audio',e));ambience()}}
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){visibilityPaused=true;stop()}else if(visibilityPaused){visibilityPaused=false;recover()}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){visibilityPaused=true;stop({keepLocation:true})}else if(visibilityPaused){visibilityPaused=false;recover()}});
   window.addEventListener('pageshow',recover);speech?.addEventListener?.('voiceschanged',()=>{changed();if(active&&!document.hidden&&last&&status.narration==='unavailable'&&local().length)say(last)});
   navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='BQ_VERSION'){cacheVersion=e.data.version;changed()}});
   const version=()=>navigator.serviceWorker?.controller?.postMessage({type:'BQ_VERSION'});
   version();navigator.serviceWorker?.addEventListener('controllerchange',version);
-  return {activate,say,cancel,sound,ambience,location:ambience,stop,pause,mix,voices:local,
+  return {activate,say,cancel,sound,ambience,location,stop,pause,mix,voices:local,
     replay:()=>last&&say(last),hasVoice:()=>true,
     testMusic(){activate();testMusic=true;halt('music');ambience();clearTimeout(testTimer);testTimer=setTimeout(()=>{testMusic=false;ambience()},5000)},
     restart(){stop();for(const c of Object.values(channels)){c.el.removeAttribute('src');c.el.load()}Object.keys(channels).forEach(k=>delete channels[k]);if(ac){buffers.delete(ac);ac.close().catch(e=>report('Restart',e))}ac=null;resuming=null;primed=false;activate()},
