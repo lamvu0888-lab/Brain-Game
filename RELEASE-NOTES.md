@@ -38,3 +38,8 @@ Compressed local WebP art, scene-specific loading and a versioned offline packag
 - Short-answer checks accept curated answers and alternatives. Story page review and hints are available. Pronunciation is not scored. Voices and word boundary events depend on the device.
 - The first successful online installation is needed for offline play. Local storage can be evicted. Exporting a backup is the supported way to transfer a profile. Two browser tabs do not provide a shared live multiplayer session.
 - Automated phone and tablet tests use browser emulation. Physical iPhone/iPad installation, the audible quality of installed voices, battery usage and long-term storage retention require physical-device testing.
+
+## The Missing Fossil and island music
+
+- Visit the Story Library to explore three museum puzzles in any order. Each puzzle has an optional illustrated, narrated lesson and a consequence-free retry with a specific clue. Museum progress is stored separately from the weekly project and from ordinary mission grades.
+- The island plays a rotating collection of distinct melodies instead of a single background loop. The existing volume, mute, and narration controls still apply.

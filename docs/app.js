@@ -12,6 +12,7 @@ import {renderDaily4,getDaily,dailySlot,weeklySlot,completeDailyStop} from './da
 import {chapterImage} from './cinema4-data.js';
 import {gameLoaders as games,mathIds} from './mission-registry4.js';
 import {renderBookshelf} from './cinema4.js';
+import {renderFossilChapter} from './fossil-chapter.js';
 import './pwa.js';
 
 const state=load(),child=()=>state.profiles[state.active],audio=makeAudio(child);
@@ -54,7 +55,7 @@ function save(){
  return false;
 }
 window.addEventListener('storage',event=>{if(event.key===SAVE_KEY)syncFromStorage()});
-function reset(name,{keepReward=false}={}){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop({keepReward});page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
+function reset(name,{keepReward=false}={}){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop({keepReward,keepMusic:true});page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
 function placeNavigation(nav){
  if(!nav)return;
  if(phoneLayout.matches&&page!=='arrival')phoneNavigation.replaceChildren(nav);
@@ -115,11 +116,17 @@ function petPage(view='pet'){
 }
 function books(){
  reset('books');main.innerHTML=bar()+'<div id="reading-room"></div>';bindBack();audio.location('castle');
- cleanup=renderBookshelf(main.querySelector('#reading-room'),{play:begin,home,say:audio.say,sound:audio.sound});
+ cleanup=renderBookshelf(main.querySelector('#reading-room'),{play:begin,home,say:audio.say,sound:audio.sound,fossil:()=>fossilChapter(books)});
 }
-function dailyPage(){
+function fossilChapter(back=books){
+ reset('fossil-chapter');main.innerHTML=bar().replace('Back to Map','Back')+'<div id="fossil-chapter"></div>';
+ main.querySelector('[data-back]').addEventListener('click',back);audio.location('museum');
+ cleanup=renderFossilChapter(main.querySelector('#fossil-chapter'),child(),{save,listen:text=>{audio.activate();audio.say(text,undefined,'guide',{preferRecording:true})},pause:audio.pause,cancel:audio.cancel,sound:audio.sound});
+}
+function dailyPage(view='day'){
+ if(view!=='week')view='day';
  reset('daily');main.innerHTML=bar()+'<div id="daily-journal"></div>';bindBack();
- cleanup=renderDaily4(main.querySelector('#daily-journal'),child(),{...townAPI(),startDaily:index=>startScheduled(false,index),startWeekly:index=>startScheduled(true,index)});
+ cleanup=renderDaily4(main.querySelector('#daily-journal'),child(),{...townAPI(),startDaily:index=>startScheduled(false,index),startWeekly:index=>startScheduled(true,index),fossil:()=>fossilChapter(()=>dailyPage('week'))},view);
  save();
 }
 function startScheduled(weekly,index){

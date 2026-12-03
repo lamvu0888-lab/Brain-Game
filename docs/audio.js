@@ -1,5 +1,6 @@
 import {recordings, fragments} from './audio-bank5.js';
 import {pizzaRecordings} from './pizza-audio.mjs';
+import {museumRecordings} from './fossil-chapter-data.mjs';
 
 export const audioDefaults = Object.freeze({master:85, narration:100, musicLevel:36, effects:82,
   rate:1, voiceName:'', auto:true, characters:true, reactions:true, environment:true, browserVoice:false});
@@ -18,13 +19,32 @@ const directory=new URL('./assets/sound5/',import.meta.url);
 const style={narrator:[.94,1],guide:[.97,1.06],child:[.99,1.13],keeper:[.92,.94],elder:[.89,.92],shopkeeper:[.97,.98],pet:[1,1.16]};
 const effects=new Set(['tap','success','collect','retry','build','feed','water','brush','bath','fetch','step','door','purchase','cook','pizza-pickup','pizza-place','pizza-reward','experiment','bird','wind',...['puppy','kitten','fox','panda','rabbit','dino','dragon','penguin','owl','tiger','unicorn','robot'].map(id=>'pet-'+id)]);
 const path=id=>new URL(id+'.mp3',directory).href;
+export const islandPlaylist=Object.freeze([
+  'music-sunny-harbor','music-bakery-bounce','music-lantern-library','music-meadow-parade'
+]);
+export function makeMusicQueue(random=Math.random){
+  let remaining=[],previous;
+  return ()=>{
+    if(!remaining.length){
+      remaining=[...islandPlaylist];
+      for(let i=remaining.length-1;i>0;i--){
+        const j=Math.floor(random()*(i+1));
+        [remaining[i],remaining[j]]=[remaining[j],remaining[i]];
+      }
+      if(remaining[0]===previous)[remaining[0],remaining[1]]=[remaining[1],remaining[0]];
+    }
+    return previous=remaining.shift();
+  };
+}
+
 export function makeAudio(profile){
   const speech=window.speechSynthesis;
   const channels={};
   const status={music:'idle',effects:'idle',narration:'idle',asset:'none yet',error:''};
   const buffers=new Map(),rewardBuffers=new WeakMap();
   let rewardNode,rewardGain,rewardTicket=0,rewardPending=false;
-  let musicLocation='';
+  let musicLocation='',musicTrack='';
+  const nextMusic=makeMusicQueue();
   let ac,active=false,resuming,resumeAt=0,primed=false,ticket=0,utterance,last='',watchdog,held=false,duck=false;
   let sequence=null,visibilityPaused=false,testMusic=false,testTimer,cacheVersion='awaiting service worker';
   const opts=()=>audioOptions(profile().audio5);
@@ -60,9 +80,17 @@ export function makeAudio(profile){
   function duckMusic(value){if(duck===value)return;duck=value;mix(true)}
   function channel(name){
     if(channels[name])return channels[name];
-    const el=new Audio();el.preload='auto';el.setAttribute('playsinline','');el.loop=name==='music';
+    const el=new Audio();el.preload='auto';el.setAttribute('playsinline','');el.loop=false;
     const c=channels[name]={el,revision:0,ready:false,id:'',gain:null};
-    el.addEventListener('ended',()=>{status[name]='finished';if(name==='narration')duckMusic(false);changed()});
+    el.addEventListener('ended',()=>{
+      status[name]='finished';
+      if(name==='narration')duckMusic(false);
+      if(name==='music'&&c.id===musicTrack&&el.ended){
+        musicTrack='';
+        ambience();
+      }
+      changed();
+    });
     el.addEventListener('error',()=>{if(!c.id)return;status[name]='error';report(c.id,'media error '+(el.error?.code||'unknown'));if(name==='narration')duckMusic(false)});
     mix();return c;
   }
@@ -75,9 +103,11 @@ export function makeAudio(profile){
     const c=channels[name];if(c){c.revision++;c.el.pause();c.id='';}
     status[name]='idle';
   }
-  function play(name,id,{rate=1,onFailure}={}){
+  function play(name,id,{rate=1,onFailure,resume=false}={}){
     if(document.hidden)return;
-    const c=channel(name),revision=++c.revision;route(c);c.id=id;c.el.src=path(id);c.el.playbackRate=rate;
+    const c=channel(name),revision=++c.revision;route(c);
+    if(!resume||c.id!==id)c.el.src=path(id);
+    c.id=id;c.el.playbackRate=rate;
     status[name]='loading';mix();
     const failed=e=>{if(c.revision!==revision)return;status[name]='blocked';if(name==='narration')duckMusic(false);report(id,e);onFailure?.()};
     try{Promise.resolve(c.el.play()).then(()=>{
@@ -85,11 +115,20 @@ export function makeAudio(profile){
     }).catch(failed)}
     catch(e){failed(e)}
   }
+  // A pause keeps the chosen song and its offset. Navigating, returning to a
+  // visible page or changing a volume setting must not redraw from the queue.
+  function pauseMusic(){
+    const c=channels.music,wasIdle=status.music==='idle';
+    if(c){c.revision++;c.el.pause()}
+    status.music='idle';
+    if(!wasIdle)changed();
+  }
   function ambience(){
-    if(!active||document.hidden||(!profile().music&&!testMusic)){halt('music');return}
-    const track=musicLocation==='bakery'&&!testMusic?'bakery-music-box':'island-waltz';
-    const c=channels.music;if(c?.id===track&&!c.el.paused)return;
-    play('music',track);
+    if(!active||document.hidden||(!profile().music&&!testMusic)){pauseMusic();return}
+    if(!musicTrack)musicTrack=nextMusic();
+    const c=channels.music;
+    if(c?.id===musicTrack&&!c.el.paused)return;
+    play('music',musicTrack,{resume:true});
   }
   function location(place){
     musicLocation=place||'';
@@ -149,11 +188,11 @@ export function makeAudio(profile){
       for(const name of ['music','effects','narration']){
         const c=channel(name);if(c.ready||c.id)continue;
         c.el.src=path('quiet');c.el.loop=false;const rev=++c.revision;
-        Promise.resolve(c.el.play()).then(()=>{c.ready=true;if(c.revision===rev){c.el.pause();c.el.loop=name==='music'}})
+        Promise.resolve(c.el.play()).then(()=>{c.ready=true;if(c.revision===rev)c.el.pause()})
           .catch(e=>{if(c.revision===rev){primed=false;report('Enable '+name,e)}});
       }
     }
-    channel('music').el.loop=true;ambience();changed();
+    ambience();changed();
   }
   for(const type of ['click','touchend','keydown'])document.addEventListener(type,()=>{
     if(!active||!primed||ac&&ac.state!=='running'||profile().music&&channels.music?.el.paused)activate();
@@ -203,7 +242,9 @@ export function makeAudio(profile){
   function say(text,onBoundary,role='narrator',request={}){
     cancel();last=String(text||'');const serial=ticket,s=opts();
     if(!active||!last||(!profile().voice&&!request.test)||document.hidden)return;
-    const clip=Object.hasOwn(recordings,last)?recordings[last]:(role==='pet'?'greeting':null),parts=mathPieces(last);
+    const museumClip=Object.hasOwn(museumRecordings,last)?museumRecordings[last]:null;
+    const directClip=Object.hasOwn(pizzaRecordings,last)?pizzaRecordings[last]:museumClip;
+    const clip=museumClip||(Object.hasOwn(recordings,last)?recordings[last]:(role==='pet'?'greeting':null)),parts=mathPieces(last);
     function fallback(){
       if(serial!==ticket)return;
       clearTimeout(watchdog);
@@ -211,9 +252,9 @@ export function makeAudio(profile){
       if(parts){mathAudio(parts,serial).catch(e=>{if(serial===ticket){status.narration='unavailable';duckMusic(false);report('Math voice',e)}});return}
       status.narration='unavailable';duckMusic(false);report('Narration','Install an English device voice, or enable the browser voice in Parents.');
     }
-    if(request.preferRecording&&!onBoundary&&Object.hasOwn(pizzaRecordings,last)){
+    if(request.preferRecording&&!onBoundary&&directClip){
       duckMusic(true);
-      play('narration',pizzaRecordings[last],{rate:s.rate,onFailure:()=>{
+      play('narration',directClip,{rate:s.rate,onFailure:()=>{
         if(serial===ticket)say(last,undefined,role,{...request,preferRecording:false});
       }});
       return;
@@ -238,7 +279,14 @@ export function makeAudio(profile){
     const c=channels.narration;if(!c?.id||c.el.ended)return false;
     if(c.el.paused){held=false;c.el.play().catch(e=>report('Resume narration',e));changed();return false}c.el.pause();held=true;changed();return true;
   }
-  function stop({keepLocation=false,keepReward=false}={}){cancel();clearTimeout(testTimer);testMusic=false;if(!keepLocation)musicLocation='';if(!keepReward){cancelReward();halt('effects')}else if(!rewardPending&&!rewardNode&&channels.effects?.id!=='pizza-reward')halt('effects');halt('music');last=''}
+  function stop({keepLocation=false,keepReward=false,keepMusic=false}={}){
+    cancel();clearTimeout(testTimer);testMusic=false;
+    if(!keepLocation)musicLocation='';
+    if(!keepReward){cancelReward();halt('effects')}
+    else if(!rewardPending&&!rewardNode&&channels.effects?.id!=='pizza-reward')halt('effects');
+    if(!keepMusic||!profile().music)pauseMusic();
+    last='';
+  }
   function recover(){if(active&&!document.hidden){if(ac&&ac.state!=='running')ac.resume().catch(e=>report('Resume audio',e));ambience()}}
   document.addEventListener('visibilitychange',()=>{if(document.hidden){visibilityPaused=true;stop({keepLocation:true})}else if(visibilityPaused){visibilityPaused=false;recover()}});
   window.addEventListener('pageshow',recover);speech?.addEventListener?.('voiceschanged',()=>{changed();if(active&&!document.hidden&&last&&status.narration==='unavailable'&&local().length)say(last)});
@@ -247,9 +295,9 @@ export function makeAudio(profile){
   version();navigator.serviceWorker?.addEventListener('controllerchange',version);
   return {activate,say,cancel,sound,ambience,location,stop,pause,mix,voices:local,
     replay:()=>last&&say(last),hasVoice:()=>true,
-    testMusic(){activate();testMusic=true;halt('music');ambience();clearTimeout(testTimer);testTimer=setTimeout(()=>{testMusic=false;ambience()},5000)},
+    testMusic(){testMusic=true;activate();clearTimeout(testTimer);testTimer=setTimeout(()=>{testMusic=false;ambience()},5000)},
     restart(){stop();for(const c of Object.values(channels)){c.el.removeAttribute('src');c.el.load()}Object.keys(channels).forEach(k=>delete channels[k]);if(ac){buffers.delete(ac);ac.close().catch(e=>report('Restart',e))}ac=null;resuming=null;primed=false;activate()},
-    diagnostics(){const listed=voices();return {...status,context:ac?.state||'not started',activation:navigator.userActivation?.hasBeenActive??active,
+    diagnostics(){const listed=voices();return {...status,musicTrack:channels.music?.id||'none yet',context:ac?.state||'not started',activation:navigator.userActivation?.hasBeenActive??active,
       support:(window.AudioContext||window.webkitAudioContext?'Web Audio':'HTML media')+(speech?' + speech synthesis':''),voices:listed.length,
       selected:local().find(v=>v.name===opts().voiceName)?.name||local()[0]?.name||'Bundled recordings',cacheVersion}}
   };

@@ -47,3 +47,9 @@ All illustrations below were generated for this project from original art direct
 | `docs/assets/supplies4/`, `supply-counter4.webp`, `supply-toy4.webp` | New shop backdrop, plush ball, bun, crate, basket, ribbon, cookie, fish, pizza and apple props |
 
 The pet reacts through original rendered poses, motion, gesture input and local sound synthesis. Storybook scenes combine rendered illustrations with camera movement and animated environmental details. The earlier originals and their license information above remain applicable. The game uses no remote asset CDN.
+
+## The Missing Fossil
+
+Museum narration is synthesized offline with the Flite SLT English voice using FFmpeg. The authored scripts and encoder settings are in `tools/build-fossil-narration.py`; the delivered game uses the five corresponding MP3s and visible captions, not a hosted speech service.
+
+The four background pieces (Sunny Harbor, Bakery Bounce, Lantern Library, and Meadow Parade) are original instrumental compositions rendered for this build using synthesis, without external recordings or samples. The arrangement and synthesis source is `tools/build-island-playlist.py`.
