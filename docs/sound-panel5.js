@@ -35,7 +35,7 @@ export function mountSoundPanel(root,profile,audio,save){
   }
   function summary(){
     const list=root.querySelector('dl');if(!list)return;
-    const d=audio.diagnostics(),rows={'Game version':'5.0.0','Offline cache':d.cacheVersion,'Browser support':d.support,'User activation':d.activation?'yes':'waiting','Audio context':d.context,'English voices':d.voices,'Voice':d.selected,'Narration':d.narration,'Music':d.music,'Effects':d.effects,'Last sound loaded':d.asset,'Last playback error':d.error||'None'};
+    const d=audio.diagnostics(),rows={'Game version':'5.0.0','Offline cache':d.cacheVersion,'Browser support':d.support,'User activation':d.activation?'yes':'waiting','Audio context':d.context,'English voices':d.voices,'Voice':d.selected,'Narration':d.narration,'Music':d.music,'Music track':d.musicTrack,'Effects':d.effects,'Last sound loaded':d.asset,'Last playback error':d.error||'None'};
     list.innerHTML=Object.entries(rows).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(String(v))+'</dd>').join('');
     const select=root.querySelector('[data-local-voice]');
     const opts=audio.voices().map(v=>v.name);

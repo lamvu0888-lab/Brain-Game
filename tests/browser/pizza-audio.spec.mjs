@@ -13,11 +13,11 @@ test('Pizza Restaurant plays bundled audio and resumes a saved order offline',as
     const realPlay=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){
       const source=this.src;
-      if(/\/(pizza-|bakery-music-box)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:'requested'});
+      if(/\/(pizza-|music-)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:'requested'});
       return realPlay.call(this).then(()=>{
-        if(/\/(pizza-|bakery-music-box)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:'playing'});
+        if(/\/(pizza-|music-)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:'playing'});
       },error=>{
-        if(/\/(pizza-|bakery-music-box)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:error?.name,message:error?.message});
+        if(/\/(pizza-|music-)/.test(source))window.pizzaAudio.push({asset:source.split('/').pop(),state:error?.name,message:error?.message});
         throw error;
       });
     };
@@ -39,7 +39,7 @@ test('Pizza Restaurant plays bundled audio and resumes a saved order offline',as
       if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
     });
     await openSolo(page,'pizza');
-    await expect.poll(()=>page.evaluate(()=>window.pizzaAudio.some(x=>x.asset==='bakery-music-box.mp3'&&x.state==='playing'))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>window.pizzaAudio.some(x=>x.asset.startsWith('music-')&&x.state==='playing'))).toBe(true);
     const notes=()=>page.evaluate(()=>window.pizzaAudio);
     const hasClip=async(id,state)=> (await notes()).some(x=>x.asset==='pizza-'+id+'.mp3'&&x.state===state);
     await page.locator('#listen').click();

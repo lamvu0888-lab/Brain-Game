@@ -15,7 +15,7 @@ test('offline voice bank starts a real chapter and the correct generated math re
  await page.getByText('Sound and motion',{exact:true}).click();
  await page.locator('[data-audio-test="voice"]').click();
  await expect(page.locator('.sound-diagnostics')).toContainText('voice-test');
- await page.locator('[data-audio-test="music"]').click();await expect(page.locator('.sound-diagnostics')).toContainText('island-waltz');
+ await page.locator('[data-audio-test="music"]').click();await expect(page.locator('.sound-diagnostics')).toContainText(/music-(sunny-harbor|bakery-bounce|lantern-library|meadow-parade)/);
  await page.locator('[data-audio-test="effects"]').click();await expect(page.locator('.sound-diagnostics')).toContainText('success');
  await expect(page.locator('.stars b')).toHaveText('81');
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}))});

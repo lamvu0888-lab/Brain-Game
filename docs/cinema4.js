@@ -17,8 +17,8 @@ export function checkResponse(q,value) {
 }
 export function renderBookshelf(root,api){
   const covers=Object.entries(cinemaBooks).map(([id,b])=>'<button type="button" class="film-book" data-title="'+id+'"><img loading="lazy" src="'+chapterImage(id,0)+'" alt=""><span><strong>'+escape(b.title)+'</strong><small>'+escape(b.theme)+'</small></span></button>').join('');
-  root.innerHTML='<section class="film-shelf"><div class="film-shelf-head"><h1>The Story Loft</h1><p>Choose a cover to open your book.</p></div><div class="film-library">'+covers+'</div><h2>More from the island</h2><div class="film-legacy">'+legacyBook('story','Dragon Tales','dragon-glade')+legacyBook('nonfiction','Tide Pool Field Notes','tide-pool')+'</div></section>';
-  const click=e=>{const b=e.target.closest('[data-title]');if(b)api.play(b.dataset.title)};
+  root.innerHTML='<section class="film-shelf"><div class="film-shelf-head"><h1>The Story Loft</h1><p>Choose a cover to open your book.</p></div><div class="film-library">'+covers+(api.fossil?'<button type="button" class="film-book" data-title="missing-fossil"><img loading="lazy" src="./assets/daily4/museum.webp" alt=""><span><strong>The Missing Fossil</strong><small>A museum story you can solve</small></span></button>':'')+'</div><h2>More from the island</h2><div class="film-legacy">'+legacyBook('story','Dragon Tales','dragon-glade')+legacyBook('nonfiction','Tide Pool Field Notes','tide-pool')+'</div></section>';
+  const click=e=>{const b=e.target.closest('[data-title]');if(b?.dataset.title==='missing-fossil')api.fossil?.();else if(b)api.play(b.dataset.title)};
   root.addEventListener('click',click);
   return ()=>root.removeEventListener('click',click);
 }

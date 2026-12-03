@@ -1,0 +1,46 @@
+.fossil-chapter{--fossil-ink:#38234a;--fossil-subtle:#694c72;max-width:940px;margin:0 auto 2rem;color:var(--fossil-ink)}
+.fossil-chapter h1,.fossil-chapter h2,.fossil-chapter h3,.fossil-chapter p{margin:0 0 .7rem;color:inherit}
+.fossil-chapter h1{font-size:clamp(1.8rem,5.6vw,3.35rem);line-height:1.02;overflow-wrap:break-word}
+.fossil-chapter h2{font-size:clamp(1.2rem,3vw,1.55rem);line-height:1.15}
+.fossil-progress{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-weight:750;padding:.55rem .35rem}
+.fossil-progress progress{accent-color:#695085;width:min(38vw,11rem);height:.8rem}
+.fossil-hero{position:relative;overflow:hidden;border-radius:20px 20px 0 0;background:#f3d4aa;border:1px solid #d8ad84}
+.fossil-art{display:block;width:100%;height:auto;max-height:320px;background:#f8dfb3;border-radius:14px}
+.fossil-hero .fossil-art{border-radius:0;max-height:none}
+.fossil-title{background:#51365e;color:#fff9e9;padding:1rem 1.4rem}
+.fossil-title p,.fossil-eyebrow{font-weight:780;letter-spacing:.035em;font-size:.86rem}
+.fossil-title h1{margin:0}
+.fossil-panel{padding:clamp(.85rem,3.5vw,1.7rem);background:#fff9ec;border:1px solid #e5c9ad;border-radius:18px;box-shadow:0 4px 14px #6545631c}
+.fossil-hero+.fossil-panel{border-radius:0 0 18px 18px;border-top:0}
+.fossil-pet{display:flex;align-items:center;gap:.6rem;margin-bottom:.8rem}
+.fossil-pet img{object-fit:contain;background:#f6e5c5;border-radius:50%}
+.fossil-pet strong,.fossil-pet span,.fossil-card span small,.fossil-card span strong{display:block}
+.fossil-pet span,.fossil-card small{color:var(--fossil-subtle)}
+.fossil-clue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.7rem;margin:.75rem 0}
+.fossil-card,.fossil-button{min-height:44px;background:#f6e9fb;color:#482e5b;border:1px solid #d3b6e1;border-radius:13px;font:inherit;font-weight:740;cursor:pointer;text-align:left;padding:.65rem .85rem;touch-action:manipulation}
+.fossil-card{display:flex;align-items:center;gap:.65rem;padding:.9rem}
+.fossil-card-state{margin-top:.3rem;font-weight:700}
+.fossil-card-symbol,.fossil-exhibit li>span{display:grid;place-items:center;width:2.05rem;height:2.05rem;flex:0 0 auto;border-radius:50%;background:#704b83;color:#fff7e7}
+.fossil-button:hover,.fossil-card:hover{background:#efdcfa}
+.fossil-card:focus-visible,.fossil-button:focus-visible{outline:3px solid #5e4179;outline-offset:2px}
+.fossil-button svg{vertical-align:middle}
+.fossil-primary{background:#644280;color:#fff;border-color:#644280}
+.fossil-primary:hover{background:#503664}
+.fossil-options,.fossil-audio{display:flex;flex-wrap:wrap;gap:.5rem;margin:.65rem 0}
+.fossil-options .fossil-button{flex:1 1 10rem}
+.fossil-caption{background:#f9eacb;border-left:3px solid #995b60;border-radius:7px;padding:.6rem .8rem}
+.fossil-lesson,.fossil-transfer{padding:.75rem;margin:.7rem 0;border:1px solid #dbbee9;border-radius:13px;background:#faf0fb}
+.fossil-lesson .fossil-art,#fossil-question .fossil-art{margin-bottom:.7rem}
+.fossil-piece{letter-spacing:1.3rem;padding:.6rem;background:#f5dfc4;border-radius:.5rem;font-size:1.6rem;text-align:center}
+.fossil-hint,.fossil-why{padding:.65rem .8rem;background:#edf4d9;border:1px solid #c8d3ad;border-radius:.65rem}
+.fossil-exhibit{list-style:none;margin:.75rem 0;padding:0;display:grid;gap:.6rem}
+.fossil-exhibit li{display:flex;align-items:flex-start;gap:.75rem;background:#f7e8d4;padding:.75rem;border-radius:.7rem}
+.fossil-exhibit p{margin:0}
+.fossil-announcement{padding:.45rem .2rem}
+.fossil-announcement:empty{padding:0}
+@media(max-width:500px){.fossil-options{display:grid;grid-template-columns:minmax(0,1fr)}.fossil-title{padding:.85rem}.fossil-hero{border-radius:14px 14px 0 0}}
+.fossil-fitted{margin:.7rem 0}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.reduced-motion) .fossil-fitted{animation:fossil-seat .28s ease-out}
+}
+@keyframes fossil-seat{from{transform:translateY(6px);opacity:.55}to{transform:translateY(0);opacity:1}}

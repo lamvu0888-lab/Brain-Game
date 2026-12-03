@@ -261,9 +261,10 @@ export function renderDaily4(root,p,api,view='day') {
     const awarded=weekly?calendar(p).weekClaims[w.week]:calendar(p).dayClaims[d.date];
     const gift=plan.finished&&awarded>0?'Earned '+awarded+' stars':reward>0&&awarded===undefined?reward+' bonus stars':'';
     const nextButton=active?'<button class="dq-start" data-go>'+icon('play',16)+(plan.done?'Continue':'Begin')+(weekly?' project':' adventure')+'</button>':'<button class="dq-start" data-world>'+icon('world',17)+'Visit my village</button>';
+    const museumLink=weekly&&w.which===0&&api.fossil?'<button class="dq-start" data-fossil-chapter>Open The Missing Fossil</button>':'';
     const status=restful?'Rest day':weekly?'This week':new Intl.DateTimeFormat(undefined,{weekday:'long',month:'short',day:'numeric'}).format(new Date());
     root.innerHTML='<section class="dq-page"><div class="dq-tabs" aria-label="Choose adventure"><button data-dqtab="day" aria-pressed="'+(!weekly)+'">'+icon('compass',17)+' Today’s adventure</button><button data-dqtab="week" aria-pressed="'+weekly+'">'+icon('flag',17)+' Weekly project</button></div>'+
-    '<div class="dq-hero"><img class="dq-art" alt="" src="'+image+'"><div class="dq-shade"></div><div class="dq-poster"><span class="dq-date">'+esc(status)+'</span><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><div class="dq-hero-actions">'+nextButton+'<button data-read class="dq-read" aria-label="Listen to the invitation">'+icon('sound',18)+'</button></div></div></div>'+
+    '<div class="dq-hero"><img class="dq-art" alt="" src="'+image+'"><div class="dq-shade"></div><div class="dq-poster"><span class="dq-date">'+esc(status)+'</span><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><div class="dq-hero-actions">'+nextButton+museumLink+'<button data-read class="dq-read" aria-label="Listen to the invitation">'+icon('sound',18)+'</button></div></div></div>'+
     (restful&&!plan.finished?'':'<div class="dq-log"><div class="dq-loghead"><div><h2>'+(weekly?'Project journal':'Your trail')+'</h2><p>'+esc(state)+(weekly?' · Choose any open task':' · About '+d.duration+' min in all')+'</p></div>'+(gift?'<div class="dq-gift">'+icon('star',17)+esc(gift)+'</div>':'')+'</div>'+
     routeGraphic(plan.stops)+'<ol class="dq-stops">'+plan.stops.map((s,i)=>{
       const available=!s.done&&(weekly||i===plan.next);
@@ -273,6 +274,7 @@ export function renderDaily4(root,p,api,view='day') {
     root.querySelectorAll('[data-dqtab]').forEach(b=>b.onclick=()=>{tab=b.dataset.dqtab;draw();});
     const go=index=>{api.sound?.('tap');if(weekly)api.startWeekly(index);else api.startDaily(index);};
     root.querySelector('[data-go]')?.addEventListener('click',()=>go(plan.next));
+    root.querySelector('[data-fossil-chapter]')?.addEventListener('click',api.fossil);
     root.querySelector('[data-world]')?.addEventListener('click',()=>api.world?.());
     root.querySelector('[data-read]').onclick=()=>api.say?.(description);
     root.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>go(Number(b.dataset.stop)));
