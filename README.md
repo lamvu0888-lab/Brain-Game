@@ -2,8 +2,6 @@
 
 [Play on Adventure Island](https://lamvu0888-lab.github.io/Brain-Game/)
 
-**[After the Rain](rain-walk/README.md)** adds a first-person walk through a Japanese neighborhood at dusk. Choose it in the village, collect three field notes and return to Brain Quest for related science missions.
-
 A first-time explorer gives a nickname, chooses a character, adopts and names a pet, then takes a little walk to a starter home. Returning 3.0 explorers go straight to town with their existing stars and learning records. To experience adoption with a fresh explorer, open **Parents → Explorers → New explorer → Add**. To change your existing explorer’s character or starter house, choose **Parents → Manage profile and backups → Revisit explorer setup**.
 
 ## Sound on iPhone and iPad

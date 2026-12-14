@@ -20,24 +20,6 @@ const main=document.querySelector('#screen'),mast=document.querySelector('#mast'
 const phoneLayout=window.matchMedia('(max-width:760px)');
 const phoneNavigation=document.getElementById('phone-navigation');
 let page='play',cleanup,epoch=0,hintProvider,filter='all',pendingUpdate,storageFailed=false;
-// A street stop launches one ordinary solo mission for the current explorer.
-// Keep the intent through onboarding, without adding fields to saved profiles.
-function readWalkStop(){
- const url=new URL(location.href);
- const id=url.searchParams.get('walk')??history.state?.walkStop?.id;
- if(!id&&!url.searchParams.has('walk'))return;
- const explorer=url.searchParams.has('walk')?child().uid:history.state?.walkStop?.explorer;
- const stop=explorer===child().uid&&['weather','plant','shadow'].includes(id)?{id,explorer}:null;
- url.searchParams.delete('walk');
- // Preserve a pending choice if a new explorer reloads during setup.
- history.replaceState({...history.state,walkStop:stop},'',url);
- return stop;
-}
-let walkStop=readWalkStop(),walkRound;
-function walkLink(returning=false){
- const sky='<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="26" cy="13" r="9" fill="#ffbe78"/><path d="M10 27a6 6 0 0 1-1-12 9 9 0 0 1 17 2 5 5 0 1 1 1 10Z" fill="#fff5e6"/><path d="m13 31-2 4m9-4-2 4m9-4-2 4" fill="none" stroke="#91e1ff" stroke-width="2.5" stroke-linecap="round"/></svg>';
- return '<a class="rain-walk" href="./after-rain.html">'+sky+'<span>'+(returning?'Back to the 3D walk':'After the Rain · 3D walk')+'</span>'+icon('chevron',18)+'</a>';
-}
 const subjectLabel={math:'Math',science:'Science',english:'Reading',logic:'Puzzles'};
 const covers={bakery:'cookie',harbor:'penguin',orchard:'apple',greenhouse:'apple',castle:'dragon',market:'cookie',workshop:'island'};
 const trails=[
@@ -157,21 +139,11 @@ function card(id,art){const m=missions[id];return '<button class="mission-card" 
 function bindGames(){main.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>begin(b.dataset.game))}
 function validRoute(p){return p.route&&Array.isArray(p.route.ids)&&p.route.ids.every(id=>games[id])&&Number.isInteger(p.route.index)&&p.route.index>=0&&p.route.index<p.route.ids.length}
 function home(){
- if(walkStop&&walkStop.explorer!==child().uid){
-   walkStop=null;
-   history.replaceState({...history.state,walkStop:null},'');
- }
  if(!child().onboardingComplete)return onboarding();
- if(walkStop&&!syncing){
-   const {id}=walkStop;walkStop=null;
-   history.replaceState({...history.state,walkStop:null},'');
-   walkRound=activate(id,'solo:'+id);
-   return mission();
- }
  reset('play');const p=child(),day=getDaily(p);
  const title=p.name==='Explorer'?'My Adventure World':esc(p.name)+'’s village';
  const resume=p.round&&!p.round.completed&&games[p.round.id]&&!p.round.schedule&&!p.round.slot?.startsWith('route:');
- main.innerHTML='<div class="town-heading island-welcome"><img class="welcome-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><div class="village-trips"><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button>'+walkLink()+'</div></div>'+(p.soundChoice5?'':'<div class="sound-welcome"><button data-enable-sound>Enable Sound &amp; Play</button><button data-quiet-play>Keep my settings</button></div>')+'<div id="town"></div><div class="play-trail">'+
+ main.innerHTML='<div class="town-heading island-welcome"><img class="welcome-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button></div>'+(p.soundChoice5?'':'<div class="sound-welcome"><button data-enable-sound>Enable Sound &amp; Play</button><button data-quiet-play>Keep my settings</button></div>')+'<div id="town"></div><div class="play-trail">'+
   (resume?'<button class="soft-btn" data-resume>Resume '+esc(missions[p.round.id].title)+'</button>':'')+
   '<button id="start-adventure">'+icon('play',17)+(validRoute(p)?'Resume Adventure':'Quick Adventure')+'</button><button data-all>'+icon('compass',19)+' All missions</button><button data-books>'+icon('book',19)+' Story library</button><button data-legacy-map>'+icon('map',19)+' Adventure Island</button></div>';
  cleanup=renderVillage4(main.querySelector('#town'),p,townAPI(),{mode:'play'});
@@ -262,7 +234,7 @@ function result(fresh=false){
  const p=child(),r=p.round;if(!r?.completed)return home();
  const pizzaReward=fresh&&r.id==='pizza';reset('result',{keepReward:pizzaReward});const m=missions[r.id],trip=tripFor(p,r),last=trip&&trip.index===trip.ids.length-1;
  const goal=Object.hasOwn(petItems,p.petCare?.goal)?petItems[p.petCare.goal]:null;
- main.innerHTML=bar()+'<section class="session-panel completion"><img class="result-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div class="award">'+icon('star')+' +'+(r.reward?.stars??10)+' stars</div><h1>'+(r.project?.completedDaily?'Daily adventure complete!':r.project?.completedWeekly?'Weekly project complete!':last?'Adventure complete!':'Mission complete!')+'</h1><p>'+esc(r.why)+'</p>'+(last?'<p>'+esc(trip.end)+'</p>':'')+(r.reward?.unlocks?.length?'<p><b>Unlocked · '+r.reward.unlocks.map(esc).join(', ')+'</b></p>':'')+(goal?'<div class="reward-saving"><label>Saving for '+esc(goal.name)+' · '+Math.min(p.stars,goal.price)+' / '+goal.price+' stars <progress max="'+goal.price+'" value="'+Math.min(p.stars,goal.price)+'"></progress></label></div>':'')+'<div class="button-row">'+(r===walkRound?walkLink(true):'')+'<button class="primary-btn" id="continue-mission">'+(r.schedule?'Adventure journal':trip&&!last?'Next stop':'Back to Map')+' '+icon('arrow',18)+'</button><button class="soft-btn" id="visit-island">Visit my world</button><button class="soft-btn" id="visit-store">Pet shop</button></div></section>';
+ main.innerHTML=bar()+'<section class="session-panel completion"><img class="result-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div class="award">'+icon('star')+' +'+(r.reward?.stars??10)+' stars</div><h1>'+(r.project?.completedDaily?'Daily adventure complete!':r.project?.completedWeekly?'Weekly project complete!':last?'Adventure complete!':'Mission complete!')+'</h1><p>'+esc(r.why)+'</p>'+(last?'<p>'+esc(trip.end)+'</p>':'')+(r.reward?.unlocks?.length?'<p><b>Unlocked · '+r.reward.unlocks.map(esc).join(', ')+'</b></p>':'')+(goal?'<div class="reward-saving"><label>Saving for '+esc(goal.name)+' · '+Math.min(p.stars,goal.price)+' / '+goal.price+' stars <progress max="'+goal.price+'" value="'+Math.min(p.stars,goal.price)+'"></progress></label></div>':'')+'<div class="button-row"><button class="primary-btn" id="continue-mission">'+(r.schedule?'Adventure journal':trip&&!last?'Next stop':'Back to Map')+' '+icon('arrow',18)+'</button><button class="soft-btn" id="visit-island">Visit my world</button><button class="soft-btn" id="visit-store">Pet shop</button></div></section>';
  bindBack();function settle(){if(last){p.finishedTrips=(p.finishedTrips||0)+1;p.route=null;p.round=null;save()}}
  if(last){settle()} // Arriving at the ending completes the itinerary once, even if the child closes the game.
  main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage();if(trip&&!last){trip.index++;save();startAdventure()}else home()};
