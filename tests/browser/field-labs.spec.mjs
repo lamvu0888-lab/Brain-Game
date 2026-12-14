@@ -94,7 +94,7 @@ test('solve a weather evidence mystery by retrying a clue, and reopen the saved 
 
 test('complete Cloud Observatory from the mission board without losing existing stars',async({page})=>{
  await returningExplorer(page,{stars:70,voice:false});
- await page.goto('./');
+ await page.goto('./classic.html');
  await openSolo(page,'weather');
  await page.getByRole('button',{name:'Evaporate'}).click();
  await page.getByRole('button',{name:'Warm the lake'}).click();

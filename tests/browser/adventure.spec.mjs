@@ -4,7 +4,7 @@ import {orderFor} from '../../docs/math-rules.mjs';
 import {fieldProblem} from '../../docs/field-note.js';
 
 test('complete a short island picnic with a fresh independent notebook problem',async({page})=>{
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   await page.locator('[data-nav="parents"]').click();await page.locator('#cq-answer').fill('54');
   await page.getByRole('button',{name:'Open settings'}).click();
   await page.getByRole('combobox',{name:'Adventure length',exact:true}).selectOption('5');

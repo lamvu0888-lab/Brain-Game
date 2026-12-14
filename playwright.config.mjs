@@ -10,7 +10,7 @@ const projects = [
   {name:'tablet-webkit',use:{...devices['iPad (gen 7)'],browserName:'webkit'}},
 ];
 if(chromiumPath) for(const project of projects.filter(p=>p.name.includes('chromium'))) {
-  project.use.launchOptions = {executablePath:chromiumPath, args:['--no-sandbox','--disable-dev-shm-usage']};
+  project.use.launchOptions = {executablePath:chromiumPath, args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']};
 }
 
 export default defineConfig({

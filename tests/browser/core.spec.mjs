@@ -7,7 +7,7 @@ import { collectErrors, assertNoOverflow } from './helpers.mjs';
 
 test('map, companion pages, parent gate and mobile bounds', async ({page})=>{
   const errors=collectErrors(page);
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   await expect(page.locator('#start-adventure').first()).toBeVisible();
   await assertNoOverflow(page);
   for(const view of ['world','pet','parents','play']){
@@ -26,7 +26,7 @@ test('offline relaunch loads every local asset with the old progress intact',asy
   const origin=createServer(serveAdventure);
   origin.listen(0,'127.0.0.1');
   await once(origin,'listening');
-  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/';
+  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/classic.html';
   try {
     await page.goto(url);
     await page.evaluate(async()=>{
@@ -70,7 +70,7 @@ test('render every catalog mission through its normal location',async({page})=>{
   test.setTimeout(180000);
   await page.emulateMedia({reducedMotion:'reduce'});
   const errors=collectErrors(page);
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   await page.locator('[data-all]').click();
   const all=await page.locator('.mission-list [data-game]').evaluateAll(buttons=>buttons.map(b=>b.dataset.game));
   expect(all.length).toBeGreaterThan(35);
@@ -85,7 +85,7 @@ test('render every catalog mission through its normal location',async({page})=>{
 
 test('talk and walk on the island, resume a cookie order, then keep exactly one assisted reward',async({page})=>{
   const errors=collectErrors(page);
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   await page.locator('[data-legacy-map]').click();
   await page.locator('.bq-finn').click();
   await expect(page.locator('.bq-map-line')).toContainText('bakery');

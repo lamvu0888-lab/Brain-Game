@@ -21,7 +21,7 @@ test('an installed update waits for the unfinished math round and preserves it o
   server.listen(0,'127.0.0.1');await once(server,'listening');
   try{
     await returningExplorer(page);
-    await page.goto('http://127.0.0.1:'+server.address().port+'/Brain-Game/');
+    await page.goto('http://127.0.0.1:'+server.address().port+'/Brain-Game/classic.html');
     await page.evaluate(async()=>{
       await navigator.serviceWorker.ready;
       if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));

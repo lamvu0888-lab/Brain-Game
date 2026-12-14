@@ -10,7 +10,7 @@ test('finish a four-stop math day, buy a toy with the earned bonus and play fetc
   const problems=collectErrors(page);
   const child=()=>page.evaluate(()=>{const x=JSON.parse(localStorage.getItem('bq-web-v4'));return x.profiles[x.active];});
   const act=(a,i)=>page.locator('[data-act="'+a+'"]'+(i===undefined?'':'[data-i="'+i+'"]')).first().click();
-  await page.goto('./');await page.locator('#start-daily').click();
+  await page.goto('./classic.html');await page.locator('#start-daily').click();
   await expect(page.locator('.dq-stops li')).toHaveCount(4);
   for(let index=0;index<4;index++){
     await page.locator('[data-stop="'+index+'"]').click();

@@ -35,7 +35,7 @@ test('a returning explorer finishes a real daily route, resumes an order and kee
   await page.clock.setFixedTime(new Date('2026-11-20T12:00:00Z'));
   await returningExplorer(page,{favorite:'cookie',arithmeticWeight:100,wordWeight:0,
     dailySettings:{duration:10,weights:{math:100,science:0,english:0,logic:0},wordProblems:false,goal:7}});
-  await page.goto('./');await page.locator('#start-daily').click();await page.locator('[data-go]').click();
+  await page.goto('./classic.html');await page.locator('#start-daily').click();await page.locator('[data-go]').click();
   const player=()=>page.evaluate(()=>{const state=JSON.parse(localStorage.getItem('bq-web-v4'));return state.profiles[state.active];});
   let first=true;
   for(let i=0;i<4;i++){

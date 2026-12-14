@@ -25,7 +25,7 @@ test('Pizza Restaurant plays bundled audio and resumes a saved order offline',as
   await returningExplorer(page,{stars:81,voice:true,sfx:true});
   const origin=createServer(serveAdventure);
   origin.listen(0,'127.0.0.1');await once(origin,'listening');
-  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/';
+  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/classic.html';
   async function disconnect(){
     if(!origin.listening)return;
     const closed=once(origin,'close');origin.close();origin.closeAllConnections();await closed;
@@ -87,7 +87,7 @@ test('Pizza reward starts during the Bake and serve action',async({page})=>{
     });
   });
   await returningExplorer(page,{stars:81,voice:true,sfx:true});
-  await page.goto('./');
+  await page.goto('./classic.html');
   await page.locator('[data-enable-sound]').click();
   await openSolo(page,'pizza');
   const slices=page.locator('.mm-wedge');

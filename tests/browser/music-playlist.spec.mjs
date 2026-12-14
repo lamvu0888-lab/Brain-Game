@@ -20,7 +20,7 @@ test('offline island music keeps playing across navigation and rotates after a t
   const origin=createServer(serveAdventure);
   origin.listen(0,'127.0.0.1');
   await once(origin,'listening');
-  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/';
+  const url='http://127.0.0.1:'+origin.address().port+'/Brain-Game/classic.html';
   async function disconnect(){
     if(!origin.listening)return;
     const closed=once(origin,'close');

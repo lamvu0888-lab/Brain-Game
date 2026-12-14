@@ -10,7 +10,7 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}]){
     await returningExplorer(page);
     await page.setViewportSize(viewport);
     await page.emulateMedia({reducedMotion:'reduce'});
-    await page.goto('./');
+    await page.goto('./classic.html');
     await assertNoOverflow(page);
     for(const name of ['world','pet','parents','play']){
       await page.locator('[data-nav="'+name+'"]').click();
@@ -35,7 +35,7 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}]){
 test('phone navigation leaves the last village actions tappable at the scroll edge',async({page},info)=>{
   test.skip(!info.project.name.startsWith('phone'),'Small phone touch targets');
   await page.setViewportSize({width:320,height:568});
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   const all=page.locator('[data-all]');
   const hit=await all.evaluate(button=>{
     button.scrollIntoView({block:'end'});

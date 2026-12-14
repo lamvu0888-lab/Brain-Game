@@ -143,12 +143,13 @@ function home(){
  reset('play');const p=child(),day=getDaily(p);
  const title=p.name==='Explorer'?'My Adventure World':esc(p.name)+'’s village';
  const resume=p.round&&!p.round.completed&&games[p.round.id]&&!p.round.schedule&&!p.round.slot?.startsWith('route:');
- main.innerHTML='<div class="town-heading island-welcome"><img class="welcome-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button></div>'+(p.soundChoice5?'':'<div class="sound-welcome"><button data-enable-sound>Enable Sound &amp; Play</button><button data-quiet-play>Keep my settings</button></div>')+'<div id="town"></div><div class="play-trail">'+
+ main.innerHTML='<div class="town-heading island-welcome"><img class="welcome-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div><h1>'+title+'</h1><p>'+esc(p.petName||'Your companion')+' is ready to explore.</p></div><button class="daily-launch" id="start-daily"><img src="'+esc(day.image)+'" alt=""><span><strong>My Daily Adventure</strong><small>'+esc(day.title)+'</small></span>'+icon('chevron',20)+'</button></div>'+(p.soundChoice5?'':'<div class="sound-welcome"><button data-enable-sound>Enable Sound &amp; Play</button><button data-quiet-play>Keep my settings</button></div>')+'<div id="town"></div><div class="play-trail"><button id="enter-world">Explore 3D World</button>'+
   (resume?'<button class="soft-btn" data-resume>Resume '+esc(missions[p.round.id].title)+'</button>':'')+
   '<button id="start-adventure">'+icon('play',17)+(validRoute(p)?'Resume Adventure':'Quick Adventure')+'</button><button data-all>'+icon('compass',19)+' All missions</button><button data-books>'+icon('book',19)+' Story library</button><button data-legacy-map>'+icon('map',19)+' Adventure Island</button></div>';
  cleanup=renderVillage4(main.querySelector('#town'),p,townAPI(),{mode:'play'});
  main.querySelector('[data-enable-sound]')?.addEventListener('click',()=>{chooseSound(true);main.querySelector('.sound-welcome').remove()});
  main.querySelector('[data-quiet-play]')?.addEventListener('click',()=>{p.soundChoice5='saved';save();main.querySelector('.sound-welcome').remove()});
+ main.querySelector("#enter-world").onclick=()=>location.assign("./");
  main.querySelector('#start-daily').onclick=dailyPage;main.querySelector('#start-adventure').onclick=startAdventure;
  main.querySelector('[data-resume]')?.addEventListener('click',()=>mission());main.querySelector('[data-all]').onclick=gallery;
  main.querySelector('[data-books]').onclick=books;main.querySelector('[data-legacy-map]').onclick=legacyMap;audio.location('market');save();
@@ -248,4 +249,4 @@ function starFlight(){
 }
 function showUpdate(){notice.innerHTML='A new adventure update is ready. <button id="apply-update">Update</button><button aria-label="Later" id="later">Later</button>';notice.querySelector('#apply-update').onclick=()=>{save();pendingUpdate.apply()};notice.querySelector('#later').onclick=()=>{notice.replaceChildren();pendingUpdate=null}}
 window.addEventListener('bq:update-ready',e=>{pendingUpdate=e.detail;if(page==='play')showUpdate()});
-home();
+if(location.hash==='#parents')parents();else home();

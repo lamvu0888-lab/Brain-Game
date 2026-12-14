@@ -4,7 +4,7 @@ import {returningExplorer,openSolo} from './helpers.mjs';
 test('offline voice bank starts a real chapter and the correct generated math recording with no device voices',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel(){},getVoices:()=>[]}}));
  await returningExplorer(page,{stars:81});
- await page.goto('./');
+ await page.goto('./classic.html');
  await page.locator('[data-enable-sound]').click();
  await openSolo(page,'cookie');
  await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('math-phrases.mp3')))).toBe(true);
@@ -24,7 +24,7 @@ test('offline voice bank starts a real chapter and the correct generated math re
 });
 
 test('shop has its own tab and the free art studio saves editable strokes per explorer',async({page})=>{
- await returningExplorer(page);await page.goto('./');await page.locator('[data-nav=shop]').click();
+ await returningExplorer(page);await page.goto('./classic.html');await page.locator('[data-nav=shop]').click();
  await expect(page.locator('[data-product]').first()).toBeVisible();
  async function studio(){await page.locator('[data-nav=play]').click();await page.locator('[data-vt=directory]').click();await page.locator('[data-direct=workshop]').click();await page.locator('[data-vt=studio]').click()}
  await studio();await page.locator('[data-stamp]').click();await expect(page.locator('.park-table polyline')).toHaveCount(1);
@@ -36,7 +36,7 @@ test('shop has its own tab and the free art studio saves editable strokes per ex
 });
 
 test('market drag follows the finger and a cancelled or outside drop never scans a product',async({page})=>{
- await returningExplorer(page);await page.goto('./');await openSolo(page,'shop');
+ await returningExplorer(page);await page.goto('./classic.html');await openSolo(page,'shop');
  const q=page.locator('[data-grocery]').first(),scanner=page.locator('[data-scanner]');
  await q.scrollIntoViewIfNeeded();const b=await q.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+12,b.y+b.height/2);
  await expect(page.locator('.island-drag')).toBeVisible();await q.dispatchEvent('pointercancel',{pointerId:1});await page.mouse.up();await expect(q).toBeEnabled();
@@ -61,7 +61,7 @@ test('a rejected sound reports the asset and the next gesture can recover an int
    };
    window.testContexts=contexts;
  });
- await returningExplorer(page);await page.goto('./');await page.locator('[data-nav=parents]').click();
+ await returningExplorer(page);await page.goto('./classic.html');await page.locator('[data-nav=parents]').click();
  await page.locator('#cq-answer').fill('54');await page.locator('[data-gate] button').click();await page.getByText('Sound and motion',{exact:true}).click();
  await page.locator('[data-audio-test=effects]').click();
  await expect(page.locator('.sound-diagnostics')).toContainText('Missing reward sample');
@@ -71,7 +71,7 @@ test('a rejected sound reports the asset and the next gesture can recover an int
 });
 
 test('move a cottage, turn it immediately and undo without changing the balance',async({page})=>{
- await returningExplorer(page,{stars:28});await page.goto('./');
+ await returningExplorer(page,{stars:28});await page.goto('./classic.html');
  await page.locator('[data-vt=grounds]').click();await page.locator('[data-vt=edit]').click();
  const empty=page.locator('.vt-empty').first(),lot=await empty.getAttribute('data-lot'),target=page.locator('[data-lot="'+lot+'"]');
  await page.locator('[data-piece=cottage]').dragTo(target);await expect(target).toHaveClass(/vt-built/);

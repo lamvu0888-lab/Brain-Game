@@ -1,6 +1,18 @@
-# Brain Quest 5.0 · My Adventure World
+# Brain Quest 7 · Sunbeam Village
 
-[Play on Adventure Island](https://lamvu0888-lab.github.io/Brain-Game/)
+[Play in 3D](https://lamvu0888-lab.github.io/Brain-Game/) · [Play Classic](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent dashboard](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
+
+Visit the bakery, greenhouse and library with your puppy. Complete the Sunbeam Festival and build your own miniature garden. Tap the festival ribbon and choose **Walk me there** to begin.
+
+[Web release notes, controls, installation, tests, performance and rollback](WORLD7.md)
+
+The 3D web game and Classic share the same browser journal. Existing profiles, stars, learning records and unlocked items remain available. No native installation is required.
+
+---
+
+## Classic game · My Adventure World
+
+[Play the classic village](https://lamvu0888-lab.github.io/Brain-Game/classic.html)
 
 A first-time explorer gives a nickname, chooses a character, adopts and names a pet, then takes a little walk to a starter home. Returning 3.0 explorers go straight to town with their existing stars and learning records. To experience adoption with a fresh explorer, open **Parents → Explorers → New explorer → Add**. To change your existing explorer’s character or starter house, choose **Parents → Manage profile and backups → Revisit explorer setup**.
 

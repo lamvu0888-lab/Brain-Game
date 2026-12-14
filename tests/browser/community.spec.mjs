@@ -4,7 +4,7 @@ import {assertNoOverflow,collectErrors} from './helpers.mjs';
 
 test('building placement and decoration survive a map visit and reload',async({page})=>{
   const errors=collectErrors(page);
-  await returningExplorer(page);await page.goto('./');
+  await returningExplorer(page);await page.goto('./classic.html');
   await page.locator('[data-nav="world"]').click();
   await page.getByRole('button',{name:'Build & decorate',exact:true}).click();
   await page.getByRole('button',{name:'Pine',exact:true}).click();
@@ -22,7 +22,7 @@ test('building placement and decoration survive a map visit and reload',async({p
 });
 
 test('parent preferences, profile isolation and pet outfit persist',async({page})=>{
-  await returningExplorer(page);await page.goto('./'); await page.locator('[data-nav="parents"]').click();
+  await returningExplorer(page);await page.goto('./classic.html'); await page.locator('[data-nav="parents"]').click();
   await page.getByLabel('What is 9 × 6?').fill('54');
   await page.getByRole('button',{name:'Open settings'}).click();
   await page.getByRole('combobox',{name:'Math grade',exact:true}).selectOption('3');

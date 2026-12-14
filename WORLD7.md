@@ -1,0 +1,87 @@
+# Brain Quest 7.0 · Sunbeam Village
+
+**Web release · December 14, 2026**
+
+[Play Sunbeam Village](https://lamvu0888-lab.github.io/Brain-Game/) · [Classic game](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent area](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
+
+The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
+
+## Your first festival
+
+1. Tap the portrait to set a nickname, outfit and puppy name. Use the speaker to turn on audio. Tap a path to walk or use the stick. Drag the view, pinch to zoom, and tap the camera to look through the explorer’s eyes.
+2. Tap the festival ribbon and choose **Walk me there**. You can also tap a shop facade, walk to its door or use the map to travel directly. In the bakery, drag the chocolate chips to the bowl, then take cookies from the tray and share them fairly. Tapping the source and destination also works. Solve both the multiplication and division questions.
+3. In the greenhouse, put a bean in each pot, make a prediction and water the blue pot. Step through the simulated days, compare the pots and explain the difference. All predictions are welcome. Only the water differs in this simplified model. Real germination times vary.
+4. Visit the library to open **The Lost Sun**. Find the scrap and rescue the pinwheel in the pop-up book. Tap the text to hear it again. Five questions cover main idea, cause, vocabulary, sequence and inference.
+5. Tap the hammer and a garden tile. Cycle through pieces with the first button. Tap a placed piece to select it, then tap a free tile or drag to move. Rotate, undo or remove as needed. Visit home for a separate miniature room design.
+
+You earn 10 stars the first time you finish each lesson and 5 for your first garden placement. All four stops unlock a gold puppy tag. Stops work in any order. Replaying, undoing and taking breaks do not take stars away or pay duplicates.
+
+Tap the puppy portrait for food, water, brushing, sitting, petting and fetch. Drag over the puppy to brush. Tap the swing, slide or fountain to see it move. From inside a building, **Pause → Go outside** leaves the room. The map is available in exploration mode. Use **Pause → Leave activity** to step away from a lesson.
+
+Keyboard controls include WASD or arrow keys to walk, left Shift to run, Q and R to turn, E for the nearby activity, V to change camera, M for the map, Escape to pause, and Space to jump when the game has focus. The mouse wheel changes camera distance.
+
+## Family settings and saves
+
+**Pause → Settings & progress** includes per-subject grades, motion, graphics and a practice summary. The classic parent area has the full reports, profiles, schedule, audio preferences, backups and reset options. The new story and bean lesson have fixed Grade 2 content. The bakery uses the current math grade and Brain Quest’s adaptive level, with small orders capped at four plates and four cookies per plate. Grade changes take effect on the next order.
+
+The existing version 4 journal and its v1/v3 migration remain in use. A profile’s `sunbeam7` data holds the festival stops, unfinished activities, last 120 answer events, puppy interactions, graphics and designs. Classic activities retain their own records and round. Stars, nickname, outfit, subject grades and reduced motion are shared. A non-puppy companion stays in the classic village. Its owner gets a visiting puppy here. The game records help and retries separately. Festival practice does not grant independent mastery in classic reports.
+
+The journal lives in browser storage for the current site and profile. A different browser, device or installed app may have separate storage. Use a backup from the parent area before clearing any browser data. A backup imports as a separate profile. If another tab saves a newer version, reload before continuing. A reload starts you in the square. Visit the same activity to resume it.
+
+## Install, develop and publish
+
+Open the site with WebGL 2 enabled. Keep the first visit online until the service worker finishes caching the game. An older open tab can keep running the previous version. Use its Update button or close all tabs for the game and reopen while online. If 3D cannot start, **Play the classic game** is also on the loading screen.
+
+The ZIP contains both the complete source and the built site under `docs/`. To run the built site, use Node 22 or later from the extracted project directory.
+
+```sh
+node tools/serve.mjs
+```
+
+Visit [the local game](http://127.0.0.1:4173/Brain-Game/). Opening the HTML directly from disk bypasses normal web module and service-worker support.
+
+To rebuild and verify the release, run the following commands from the project root.
+
+```sh
+npm ci
+npm run build:offline
+npm run check:offline
+npm test
+npx playwright install --with-deps chromium webkit
+npx playwright test tests/browser/world7.spec.mjs --project=desktop-chromium --workers=1
+```
+
+The optional complete classroom walkthrough uses Python Playwright. Its screenshots and synthetic test save are written to a temporary directory. Use `OUT` to choose another directory, `WAIT` for slower graphics, and `BQ_CHROMIUM_PATH` to override Chromium.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tools/verify-lessons7.py
+MOBILE=1 python tools/verify-lessons7.py
+```
+
+GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 344 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
+
+For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [5e62083](https://github.com/lamvu0888-lab/Brain-Game/commit/5e62083213ebe269c995272c36bfd0b9840d3b7c). There is no need to force-push or clear saved data.
+
+## Implementation and asset credits
+
+- `world/main.js` connects the shared journal to the renderer, follow and discovery cameras, festival, doors, puppy and scene lifecycle. `controls.js` and `nav.mjs` implement pointer gestures, ray picking, obstacle checks and grid-based A* with line-of-sight smoothing.
+- `actors.js` builds the original explorer, shopkeepers and puppy with animated articulated joints. `houses.js`, `rooms.js` and `land.js` construct the architecture, props, fountain and vegetation. Textures, signs and contact shading are drawn in code. The new models are procedural and require no downloaded GLBs.
+- `render.js` uses Three.js r180 under the MIT license included in the bundle. The renderer uses a generated half-float HDR sky probe, prefiltered image lighting, hemisphere fill, sunlight, cached shadow maps, soft contact shadows, atmospheric fog, a moving sky and ACES tone mapping. This is an approximation of bounced light. The water is animated geometry without a live reflected scene.
+- `build.js` uses instanced models and grid occupancy checks. `rules.mjs`, `lessons.js` and `gameplay.mjs` separate calculations and story content from object interaction, answer records and rewards. Normal builds require only the pinned development packages. Runtime assets are local.
+- `sound.js` reuses the game’s bundled music and effects with Web Audio, distance-based fountain audio, ambient sound and narration ducking. It uses available local English voices and a fallback bank of six story pages and five questions. Dynamic dialogue may be text-only without a local English voice. Run `node tools/audio7.mjs --check` to verify clips. To regenerate them, install FFmpeg with Flite, the SLT voice and libmp3lame, run `node tools/audio7.mjs`, then rebuild offline. [Existing asset credits](ASSETS.md).
+
+## Verification and performance report
+
+The release checks included 85 passing Node tests across both versions, a Chromium walkthrough of all three lessons using the mouse and again using emulated touch, and an offline Chromium reload during a cookie order followed by returning to the classic village. Both full lesson runs saved exactly 30 stars. A separate builder run verified the 5-star payment, rotation, dragging, undo and both layouts after reload. Ten selected classic desktop browser checks passed, including offline migration, catalog navigation, backup, restore and service-worker updates.
+
+Playwright WebKit in an 844 × 390 emulated touch viewport exercised walking, puppy following, changing viewpoint, giving water, entering the library and opening the book. Audio instrumentation observed music, effects and the story clip. The WebGL error query returned zero. An initial Chromium session timed out under concurrent rendering. The end-to-end check passed with explicit software WebGL support. No physical Apple device, speaker, temperature, battery or hardware frame-rate test was performed.
+
+The built 3D bundle is about 655 KiB. The full static directory including classic content is about 20.5 MiB. One Chromium software capture at 960 × 640 on High submitted 184 draw calls and about 185,400 triangles in the opening view, 73 calls and about 106,300 triangles in the bakery. Tracked geometry counts went from 225 outside to 261 inside and back to 228 after exiting. These are renderer resource counters, not process memory measurements. During concurrent capture the software renderer took roughly four seconds per submitted outdoor frame. It was too slow for smooth play in that environment. The adaptive scaler was subsequently changed to respond after four severely delayed frames. Hardware performance at 30–60 FPS is unverified.
+
+Graphics settings cap pixel budgets at approximately 0.6, 1.15 and 1.94 megapixels before adaptive scaling. Low disables shadow maps and antialiasing and reduces vegetation, texture and particle costs. Balanced and High use 1024 and 2048 shadow maps. Rooms are created on demand and disposed on exit. Hidden tabs skip scene work. For diagnostics, append `#qa` to the URL and use `window.bqQA()` to inspect submitted frames, render calls, triangles, asset counters and projected targets.
+
+## Scope
+
+This first neighborhood includes one playable explorer, one puppy, four interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The slide launches a marble and the swings move when tapped. The preview does not include rideable equipment, free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.

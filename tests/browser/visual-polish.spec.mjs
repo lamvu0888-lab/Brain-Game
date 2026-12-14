@@ -5,7 +5,7 @@ test('wide village artwork reaches both edges and its map controls still zoom',a
   test.skip(!info.project.name.startsWith('desktop'),'Desktop map framing regression');
   await page.setViewportSize({width:1280,height:820});
   await returningExplorer(page,{stars:81});
-  await page.goto('./');
+  await page.goto('./classic.html');
   const viewport=page.locator('.vt-viewport').first();
   await expect(viewport).toBeVisible();
   const spans=()=>viewport.evaluate(port=>({
@@ -28,7 +28,7 @@ test('small-screen pizza shows the ingredient beside the board at a usable touch
   test.skip(!info.project.name.startsWith('phone'),'Small-screen ingredient framing');
   await page.setViewportSize({width:320,height:568});
   await returningExplorer(page);
-  await page.goto('./');
+  await page.goto('./classic.html');
   await openSolo(page,'pizza');
   const source=page.getByRole('button',{name:'Drag tomatoes to a slice or tap a slice'});
   const photo=source.locator('img');
@@ -47,7 +47,7 @@ test('small-screen pizza shows the ingredient beside the board at a usable touch
 test('the mission board serves distinct local artwork for the pizza, market and word games',async({page},info)=>{
   test.skip(!info.project.name.startsWith('desktop'),'One browser suffices for local asset routing');
   await returningExplorer(page);
-  await page.goto('./');
+  await page.goto('./classic.html');
   await page.locator('[data-all]').click();
   for(const [id,art] of [['pizza','pizza'],['shop','market'],['word','library']]){
     const img=page.locator('.mission-list [data-game='+id+'] img');

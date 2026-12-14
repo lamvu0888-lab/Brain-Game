@@ -16,7 +16,7 @@ const pick=(page,name)=>page.getByRole('button',{name,exact:true}).click();
 test('weekly museum opens a permanent chapter that resumes offline from the Story Loft after rollover',async({page})=>{
  const server=createServer(serveAdventure);
  server.listen(0,'127.0.0.1');await once(server,'listening');
- const url='http://127.0.0.1:'+server.address().port+'/Brain-Game/';
+ const url='http://127.0.0.1:'+server.address().port+'/Brain-Game/classic.html';
  try{
    await page.clock.setFixedTime(new Date('2026-12-08T15:00:00Z'));
    await returningExplorer(page,{stars:83,pet:'rabbit',petName:'Juniper',voice:false,reducedMotion:true});
@@ -89,7 +89,7 @@ test('museum speaks bundled narration with device speech disabled, and offers ca
    };
  });
  await returningExplorer(page,{voice:true,sfx:false,music:false,audio5:{auto:false}});
- await page.goto('./');await chapter(page);
+ await page.goto('./classic.html');await chapter(page);
  await pick(page,'Listen');
  await expect.poll(()=>page.evaluate(()=>window.museumAudio.plays)).toContain('fossil-intro.mp3');
  await pick(page,'Pause narration');
