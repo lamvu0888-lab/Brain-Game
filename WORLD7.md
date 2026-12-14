@@ -1,10 +1,43 @@
-# Brain Quest 7.3 · Sunbeam Village
+# Brain Quest 8.0 · Sunbeam Village
 
 **Web release · December 14, 2026**
 
 [Play Sunbeam Village](https://lamvu0888-lab.github.io/Brain-Game/) · [Classic game](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent area](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
 The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
+
+## Living Village · 8.0
+
+### First things to try
+
+- Tap **Explore → Meet friends**. Walk up to Hana or Leo to see a pass, then play hide-and-seek or soccer. Mia plays tag, Bella plays piano, and Oliver needs a bridge. Each child has their own record of games played together.
+- Open **Explore → Play together** for the trampoline and the kitchen. Take berries and a banana from the fridge and cupboard. Slice, mix and share six pieces between two cups. Tap **Rest** to switch the light. Turn on sound before playing Bella’s duet, or watch the illuminated keys.
+- Tap the pet portrait and **Choose 3D pet**. A puppy, kitten, fox and panda can follow, sit and play fetch. The original album and shop are under **Pet room & accessories**. All twelve species are available through the original collection, including its existing unlock conditions.
+- Tap **Bike** and use the path or joystick. **Get off** returns to walking. Choose rain, snow, fireflies or falling leaves from **Explore → Sky & weather**. Reduced motion hides these effects.
+- Tap **Explore → World map → Crystal Lake**. Measure the gap, choose boards and place exactly six metres of decking to reach Whispering Forest. You can tap a pile or pick the length on screen. The bridge and partial projects survive a reload.
+- In Happy Farm press apples into juice. Build a sandcastle at Sunny Beach, assemble a rocket in Discovery City, finish a snowman on Adventure Mountain and wake a rainbow on Dream Island. Tap the place name to travel again.
+
+### The original game inside the world
+
+**Learn** opens the complete catalog. Tap a subject or **Stories** to filter. In buildings and on trips, **More here** shows related activities. **Explore → Learning Hall** opens an outdoor reading garden with five subject tables, five illustrated storybooks, a museum stop and weekly projects. The village signpost also takes you there.
+
+All 41 original activity IDs use their existing games, story readers, assessment logic, hints and generators. The books include their original modes and questions. **Back to 3D** closes the illustrated player and resumes the same 3D scene. **Explore → Continue my activity** resumes an unfinished round. Use **Explore → Parent dashboard** for reports, subject settings, profiles and backups.
+
+The original activity player runs in a same-origin dialog. The 3D scene pauses and silences its mixer until the player closes. It shares the existing version 4 browser journal. Switching to a different child reloads their world. Keep the same browser and website for continuity. New friend memories, trip progress and earned awards live under each profile’s `sunbeam7.passport`. First completions earn two stars for games or five for construction and destination projects. Replays remain free. Games and recreation leave independent skill assessments untouched.
+
+### Implementation and verification
+
+- `world/friends.js`, `games.js`, `houseplay.js`, `piano.js` and `companions.js` animate the cast and their activities. The portrait strip in `assets/neighbors.png` is rendered from the game’s original models.
+- `world/wilds.js`, `districts.js` and `hall.js` construct the additional places on demand. `guide.js` and `docs/archive.js` connect world interactions to the original catalog. `tools/voice11.py` uses the same local speech production setup as version 7.3 for 45 additional performances. Dynamic lines may use the browser’s local voices.
+- 124 Node tests passed. Browser checks used Chromium and WPE WebKit with virtual touch and phone layouts. Checks included all 41 catalog links, 18 extra routes, story bookmarks, a numeric assessment, profile separation, companion selection, a duet, cooking, the bridge and five destination projects. Chromium also exercised the four field games, rides, fishing, tower building and the offline festival. Both engines decoded 357 recorded speech segments.
+- The site has 368 cache entries, about 30 MiB of files and a bundled 3D module of about 874 KiB before HTTP compression. A software WebGL capture on High at a 1024 × 576 CSS viewport reported 218 draw calls and 253,394 triangles in the opening view, 65 and 119,562 on the soccer field, 104 and 97,133 in the Learning Hall. These are scene counts. Physical device speed, heat and battery use are unmeasured.
+- Run the additional browser checks after installing Playwright’s Chromium and WebKit engines.
+
+```sh
+npx playwright test tests/browser/{field11,trips11,home11,originals11,living-catalog11}.spec.mjs --project=phone-chromium --project=phone-webkit --workers=1
+node tools/voice10-browser.mjs
+```
+
 
 ## Voices and playtime · 7.3
 
@@ -84,9 +117,9 @@ python tools/verify-lessons7.py
 MOBILE=1 python tools/verify-lessons7.py
 ```
 
-GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 363 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
+GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 368 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
 
-For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [5e62083](https://github.com/lamvu0888-lab/Brain-Game/commit/5e62083213ebe269c995272c36bfd0b9840d3b7c). There is no need to force-push or clear saved data.
+For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [df40450](https://github.com/lamvu0888-lab/Brain-Game/commit/df40450320a06051209111b736e3c60cd569087f). There is no need to force-push or clear saved data.
 
 ## Implementation and asset credits
 
@@ -95,7 +128,7 @@ For immediate fallback, open `classic.html`. For a full deployment rollback, rev
 - `render.js` uses Three.js r180 under the MIT license included in the bundle. The renderer uses a generated half-float HDR sky probe, prefiltered image lighting, hemisphere fill, sunlight, cached shadow maps, soft contact shadows, atmospheric fog, a moving sky and ACES tone mapping. This is an approximation of bounced light. The street mirror and harbor use a shared lower-resolution second view. Low quality uses an approximation.
 - `build.js` uses instanced models and grid occupancy checks. `rules.mjs`, `lessons.js` and `gameplay.mjs` separate calculations and story content from object interaction, answer records and rewards. Normal builds require only the pinned development packages. Runtime assets are local.
 - `park.js`, `boating.js` and `fishing.js` handle the rides, steering, fish and camera framing. `foley.js` synthesizes nine short sound effects, including the reel, splash, landing and swing.
-- `sound.js` mixes distance-based water, wind, original music and effects, lowering other channels during narration. `docs/expressive.js` shares two cached decoded MP3 banks per audio context across readers. The free static site bundles 312 fixed clips and phrase segments voiced with six synthetic voices. The 16 banks total 7,774,472 bytes. The game downloads no speech model. Dynamic lines may use the device voice and may be text-only without one. Classic retains its existing parent setting for browser speech and its older recordings as fallback.
+- `sound.js` mixes distance-based water, wind, original music and effects, lowering other channels during narration. `docs/expressive.js` shares cached decoded MP3 banks per audio context across readers. The free static site bundles 312 fixed clips and phrase segments voiced with six synthetic voices. The 16 banks total 7,774,472 bytes. The game downloads no speech model. Dynamic lines may use the device voice and may be text-only without one. Classic retains its existing parent setting for browser speech and its older recordings as fallback.
 - The speech production scripts use [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and the local CPU version of Kokoro ONNX at development time. See `tools/voice10.py` for model checksums and instructions. FFmpeg encodes and checks the banks. Existing music, old recordings and other credits are in [ASSETS.md](ASSETS.md). Run `node tools/voice10-check.mjs` to check the actual lesson scripts, then `node tools/voice10-browser.mjs` with Chromium and WebKit installed to decode every cue.
 
 ## Verification and performance report
@@ -118,4 +151,4 @@ Graphics settings cap pixel budgets at approximately 0.6, 1.15 and 1.94 megapixe
 
 ## Scope
 
-This first neighborhood includes one playable explorer, one puppy, six interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The boat stays in a bounded harbor area. The preview does not include free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.
+Destinations load individually through the map. The lake and forest share a continuous crossing. The other districts are small play areas with projects and activity stops. The town has six main interiors, a bounded sailing area and two miniature building grids. Garden buildings remain decorations. The 41 original games and books use their illustrated interfaces within the world. Selected lessons, trips, pet actions and friend games use 3D object interactions. Audio includes synthesized character performances and local browser speech, with text available for silent play. This is a web update. It leaves the native app package unchanged.

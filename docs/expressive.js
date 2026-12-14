@@ -1,9 +1,10 @@
 // Both readers share the same offline performances. Never upload a child's
 // voice, name, answers or reading text to a speech service.
+import {friendTakes} from './voices11.js';
 import {performances} from './voices10.js';
 
 const normalize=s=>String(s).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').trim().replace(/\s+/g,' ');
-const scripts=new Map(Object.entries(performances).map(([k,v])=>[normalize(k),v]));
+const scripts=new Map(Object.entries({...performances,...friendTakes}).map(([k,v])=>[normalize(k),v]));
 export const takeFor=text=>scripts.get(normalize(text))??null;
 const pools=new WeakMap();
 export async function decodeTake(context,take){

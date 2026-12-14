@@ -6,7 +6,7 @@ import {tale,checks} from './rules.mjs';
 
 const tracks={market:'music-bakery-bounce',pier:'music-sunny-harbor',town:'music-sunny-harbor',home:'island-waltz',greenhouse:'music-meadow-parade',
   library:'music-lantern-library',bakery:'music-bakery-bounce'};
-const effects=new Set('tap success collect retry build feed water brush bath fetch step door purchase cook pizza-pickup pizza-place pizza-reward experiment bird wind pet-puppy'.split(' '));
+const effects=new Set('tap success collect retry build feed water brush bath fetch step door purchase cook pizza-pickup pizza-place pizza-reward experiment bird wind pet-puppy pet-kitten pet-fox pet-panda'.split(' '));
 const clips=new Map([['Hello, explorer! I am ready to play.','sound5/greeting'],
   ...tale.map((s,i)=>[s,'sound7/sun-'+(i+1)]),
   ...checks.map((q,i)=>[q.ask,'sound7/ask-'+(i+1)])]);
@@ -14,7 +14,7 @@ const path=id=>'./assets/'+id+'.mp3';
 const clamp=x=>Math.max(-1,Math.min(1,x));
 export function soundscape(){
   let ac,master,ambience,music,stream,streamPan,air,track,spoken,utterance;
-  let active=false,dead=false,area='town',speechVersion=0,trackVersion=0,epoch=0;
+  let performing=false,active=false,dead=false,area='town',speechVersion=0,trackVersion=0,epoch=0;
   let stepAt=0,birdAt=0,wetAt=0,lastGain=-1,watchdog;
   const synth=window.speechSynthesis;
   const pool=new Map(),fx=new Set(),lastCue=new Map();
@@ -29,7 +29,7 @@ export function soundscape(){
     const lr=ac.createStereoPanner();lr.pan.value=p;lr.connect(out);return lr;
   }
   function duck(on){
-    level(music,on?.047:.25,on?.035:.25);
+    level(music,performing?0:on?.047:.25,on?.035:.25);
     level(ambience,on?.36:1,on?.04:.21);
   }
   function stop(node){if(node)try{node.stop()}catch{}}
@@ -192,5 +192,21 @@ export function soundscape(){
     document.removeEventListener('visibilitychange',visibility);
     enable(false);dead=true;++trackVersion;stop(track);pool.clear();ac?.close().catch(()=>{});
   }
-  return {enable,say,play,location,update,dispose,quiet};
+  // A short hammer attack and progressively faster decay of upper partials.
+  function note(index){
+    if(!active||!ac||document.hidden)return;
+    const now=ac.currentTime,f=261.6256*2**(index/12);
+    const group=bus(master,1);
+    for(const [partial,volume,duration] of [[1,.31,1.59],[2.002,.135,.81],[3.009,.052,.45],[4.02,.03,.21]]){
+      const osc=ac.createOscillator(),gain=bus(group,0);
+      osc.frequency.value=f*partial;osc.connect(gain);
+      gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(volume,now+.009);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+      osc.start(now);osc.stop(now+duration);
+      osc.onended=()=>{osc.disconnect();gain.disconnect();if(partial===1)group.disconnect()};
+    }
+  }
+  return {enable,say,play,location,update,dispose,quiet,note,
+    busy:()=>!!(spoken||utterance),piano(on){performing=on;duck(false)}};
+
 }

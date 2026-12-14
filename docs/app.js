@@ -13,9 +13,22 @@ import {chapterImage} from './cinema4-data.js';
 import {gameLoaders as games,mathIds} from './mission-registry4.js';
 import {renderBookshelf} from './cinema4.js';
 import {renderFossilChapter} from './fossil-chapter.js';
+import {originalTitles} from './archive.js';
+import {parkPlay} from './park5.js';
+import {renderFishing} from './fishing4.js';
+import {ensureTown} from './village4-model.js';
 import './pwa.js';
 
-const state=load(),child=()=>state.profiles[state.active],audio=makeAudio(child);
+const requestId=new URLSearchParams(location.hash.slice(1)).get('world')||new URLSearchParams(location.search).get('world');
+function inWorld(){
+ if(parent===window||!Object.hasOwn(originalTitles,requestId))return false;
+ try{return parent.location.origin===location.origin}catch{return false}
+}
+const embedded=inWorld();
+const state=load(),child=()=>state.profiles[state.active];
+const silent=()=>embedded&&!(child().sunbeam7?.settings?.audio??(child().soundChoice5==='enabled'));
+// A world mute is temporary for this view. Preserve Classic volume preferences.
+const audio=makeAudio(()=>silent()?{...child(),sfx:false,voice:false,music:false}:child());
 const main=document.querySelector('#screen'),mast=document.querySelector('#mast'),notice=document.querySelector('#notice');
 const phoneLayout=window.matchMedia('(max-width:760px)');
 const phoneNavigation=document.getElementById('phone-navigation');
@@ -66,6 +79,7 @@ function placeNavigation(nav){
 }
 phoneLayout.addEventListener('change',()=>placeNavigation(document.querySelector('.main-nav')));
 function header(){
+ if(embedded)return worldHeader();
  const p=child(),active=['world','pet','shop','parents'].includes(page)?page:'play';
  mast.innerHTML='<div class="mast-inner"><button class="brand" data-home aria-label="Brain Quest, back to map">'+brandMark+'Brain Quest</button><nav class="main-nav" aria-label="Main navigation">'+[['play','map','Explore'],['pet','pet','My Pet'],['world','world','My Town'],['shop','star','Shop']].map(([id,i,label])=>'<button data-nav="'+id+'" aria-current="'+(id===active?'page':'false')+'">'+icon(i)+'<span>'+label+'</span></button>').join('')+'</nav><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',20)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice title="'+(p.voice?'Mute narration':'Enable narration')+'" aria-label="'+(p.voice?'Mute narration':'Enable narration')+'">'+icon(p.voice?'sound':'mute')+'</button><button class="parent-shortcut" data-nav="parents" aria-label="Parents">'+icon('parents',18)+'</button></div></div>';
  mast.querySelector('[data-home]').onclick=home;
@@ -75,8 +89,14 @@ function header(){
  placeNavigation(nav);
  mast.querySelector('[data-voice]').onclick=()=>{p.voice=!p.voice;if(!p.voice)audio.cancel();save();header()};
 }
-function bar(extra=''){return '<div class="shellbar"><button class="back-btn" data-back>'+icon('back',17)+' Back to Map</button>'+extra+'</div>'}
-function bindBack(){main.querySelector('[data-back]')?.addEventListener('click',home)}
+function bar(extra=''){
+ if(embedded){
+   const label=returnCaption();
+   if(!label&&!extra)return '';
+   return '<div class="shellbar">'+(label?'<button class="back-btn" data-back>'+icon('back',17)+' '+label+'</button>':'')+extra+'</div>';
+ }
+ return '<div class="shellbar"><button class="back-btn" data-back>'+icon('back',17)+' Back to Map</button>'+extra+'</div>'}
+function bindBack(){main.querySelector('[data-back]')?.addEventListener('click',embedded?returnToList:home)}
 function refresh(){
  header();document.body.classList.toggle('reduced-motion',!!child().reducedMotion);
  if(!child().voice)audio.cancel();audio.ambience();save();
@@ -108,7 +128,11 @@ function townAPI(){
 }
 function villagePage(){
  reset('world');main.innerHTML=bar()+'<div id="town"></div>';bindBack();audio.location('market');
- cleanup=renderVillage4(main.querySelector('#town'),child(),townAPI(),{mode:'world'});
+ const town=main.querySelector('#town');
+ if(embedded)town.addEventListener('click',e=>{
+   if(e.target.closest('[data-vt="town"]')){e.stopImmediatePropagation();home()}
+ },true);
+ cleanup=renderVillage4(town,child(),townAPI(),{mode:'world'});
 }
 function petPage(view='pet'){
  reset(view==='shop'?'shop':'pet');main.innerHTML=bar()+'<div id="pet-care"></div>';bindBack();audio.location(view==='shop'||view==='fashion'?'market':'orchard');
@@ -120,7 +144,7 @@ function books(){
 }
 function fossilChapter(back=books){
  reset('fossil-chapter');main.innerHTML=bar().replace('Back to Map','Back')+'<div id="fossil-chapter"></div>';
- main.querySelector('[data-back]').addEventListener('click',back);audio.location('museum');
+ main.querySelector('[data-back]')?.addEventListener('click',back);audio.location('museum');
  cleanup=renderFossilChapter(main.querySelector('#fossil-chapter'),child(),{save,listen:text=>{audio.activate();audio.say(text,undefined,'guide',{preferRecording:true})},pause:audio.pause,cancel:audio.cancel,sound:audio.sound});
 }
 function dailyPage(view='day'){
@@ -139,6 +163,7 @@ function card(id,art){const m=missions[id];return '<button class="mission-card" 
 function bindGames(){main.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>begin(b.dataset.game))}
 function validRoute(p){return p.route&&Array.isArray(p.route.ids)&&p.route.ids.every(id=>games[id])&&Number.isInteger(p.route.index)&&p.route.index>=0&&p.route.index<p.route.ids.length}
 function home(){
+ if(embedded)return leaveWorldLesson();
  if(!child().onboardingComplete)return onboarding();
  reset('play');const p=child(),day=getDaily(p);
  const title=p.name==='Explorer'?'My Adventure World':esc(p.name)+'’s village';
@@ -217,7 +242,7 @@ function mission(){
    complete(why){if(!valid())return;r.why=String(why||'Discovery saved.');const reward=finishRound(p,r);if(reward.awarded){creditPetAdventure(p,r.uid);const project=completeDailyStop(p,r);r.project=project;r.reward={...reward,stars:reward.stars+(project?.bonus||0),unlocks:[...reward.unlocks,...(project?.unlocks||[])]}}save();result(true)}
  };
  main.querySelector('#pip-hint').onclick=()=>{helpUsed();const text=hintProvider?.(r.hints)||m.invite;showFeedback(text);speak(text,undefined,'guide',true)};
- main.querySelector('#listen').onclick=()=>{if(!p.voice)return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');audio.activate();audio.say(last,undefined,undefined,speechOptions)};
+ main.querySelector('#listen').onclick=()=>{if(!p.voice||silent())return showFeedback('Narration is muted. Tap the speaker at the top to turn it on.');audio.activate();audio.say(last,undefined,undefined,speechOptions)};
  main.querySelector('#pause').onclick=e=>{const paused=audio.pause();e.currentTarget.setAttribute('aria-label',paused?'Resume narration':'Pause narration');e.currentTarget.innerHTML=icon(paused?'play':'pause',15)};
  main.querySelector('#stop-speech').onclick=audio.cancel;
  games[r.id]().then(render=>{
@@ -235,11 +260,11 @@ function result(fresh=false){
  const p=child(),r=p.round;if(!r?.completed)return home();
  const pizzaReward=fresh&&r.id==='pizza';reset('result',{keepReward:pizzaReward});const m=missions[r.id],trip=tripFor(p,r),last=trip&&trip.index===trip.ids.length-1;
  const goal=Object.hasOwn(petItems,p.petCare?.goal)?petItems[p.petCare.goal]:null;
- main.innerHTML=bar()+'<section class="session-panel completion"><img class="result-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div class="award">'+icon('star')+' +'+(r.reward?.stars??10)+' stars</div><h1>'+(r.project?.completedDaily?'Daily adventure complete!':r.project?.completedWeekly?'Weekly project complete!':last?'Adventure complete!':'Mission complete!')+'</h1><p>'+esc(r.why)+'</p>'+(last?'<p>'+esc(trip.end)+'</p>':'')+(r.reward?.unlocks?.length?'<p><b>Unlocked · '+r.reward.unlocks.map(esc).join(', ')+'</b></p>':'')+(goal?'<div class="reward-saving"><label>Saving for '+esc(goal.name)+' · '+Math.min(p.stars,goal.price)+' / '+goal.price+' stars <progress max="'+goal.price+'" value="'+Math.min(p.stars,goal.price)+'"></progress></label></div>':'')+'<div class="button-row"><button class="primary-btn" id="continue-mission">'+(r.schedule?'Adventure journal':trip&&!last?'Next stop':'Back to Map')+' '+icon('arrow',18)+'</button><button class="soft-btn" id="visit-island">Visit my world</button><button class="soft-btn" id="visit-store">Pet shop</button></div></section>';
+ main.innerHTML=bar()+'<section class="session-panel completion"><img class="result-pet" alt="" src="'+petImage(p.pet,'happy')+'"><div class="award">'+icon('star')+' +'+(r.reward?.stars??10)+' stars</div><h1>'+(r.project?.completedDaily?'Daily adventure complete!':r.project?.completedWeekly?'Weekly project complete!':last?'Adventure complete!':'Mission complete!')+'</h1><p>'+esc(r.why)+'</p>'+(last?'<p>'+esc(trip.end)+'</p>':'')+(r.reward?.unlocks?.length?'<p><b>Unlocked · '+r.reward.unlocks.map(esc).join(', ')+'</b></p>':'')+(goal?'<div class="reward-saving"><label>Saving for '+esc(goal.name)+' · '+Math.min(p.stars,goal.price)+' / '+goal.price+' stars <progress max="'+goal.price+'" value="'+Math.min(p.stars,goal.price)+'"></progress></label></div>':'')+'<div class="button-row"><button class="primary-btn" id="continue-mission">'+(r.schedule?'Adventure journal':trip&&!last?'Next stop':embedded?(returnCaption()||'Back to 3D'):'Back to Map')+' '+icon('arrow',18)+'</button><button class="soft-btn" id="visit-island">Visit my world</button><button class="soft-btn" id="visit-store">Pet shop</button></div></section>';
  bindBack();function settle(){if(last){p.finishedTrips=(p.finishedTrips||0)+1;p.route=null;p.round=null;save()}}
  if(last){settle()} // Arriving at the ending completes the itinerary once, even if the child closes the game.
- main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage();if(trip&&!last){trip.index++;save();startAdventure()}else home()};
- main.querySelector('#visit-island').onclick=villagePage;main.querySelector('#visit-store').onclick=()=>petPage('shop');
+ main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage(r.schedule.weekly?'week':'day');if(trip&&!last){trip.index++;save();startAdventure()}else if(embedded)returnToList();else home()};
+ if(embedded){main.querySelector('#visit-island').remove()}else main.querySelector('#visit-island').onclick=villagePage;main.querySelector('#visit-store').onclick=()=>petPage('shop');
  if(fresh){if(!pizzaReward)audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
 }
 function starFlight(){
@@ -249,4 +274,76 @@ function starFlight(){
 }
 function showUpdate(){notice.innerHTML='A new adventure update is ready. <button id="apply-update">Update</button><button aria-label="Later" id="later">Later</button>';notice.querySelector('#apply-update').onclick=()=>{save();pendingUpdate.apply()};notice.querySelector('#later').onclick=()=>{notice.replaceChildren();pendingUpdate=null}}
 window.addEventListener('bq:update-ready',e=>{pendingUpdate=e.detail;if(page==='play')showUpdate()});
-if(location.hash==='#parents')parents();else home();
+// The original game still owns every scene, assessment, award and save.
+// Only the enclosing controls and initial destination differ inside 3D.
+let leaving=false;
+function leaveWorldLesson(){
+ if(leaving)return;
+ leaving=true;epoch++;clearTimeout(calendarTimer);
+ try{if(typeof cleanup==='function')cleanup()}finally{
+   audio.stop();
+   parent.postMessage({type:'bq:original-done'},location.origin);
+ }
+}
+function worldHeader(){
+ const p=child(),enabled=p.voice&&!silent();
+ mast.innerHTML='<div class="mast-inner"><button class="back-btn" data-return-world>'+icon('back',18)+' Back to 3D</button><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',19)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice aria-label="'+(enabled?'Mute narration':'Enable narration')+'">'+icon(enabled?'sound':'mute')+'</button></div></div>';
+ mast.querySelector('[data-return-world]').onclick=leaveWorldLesson;
+ mast.querySelector('[data-voice]').onclick=()=>{
+   if(p.sunbeam7?.settings)p.sunbeam7.settings.audio=!enabled;
+   else p.soundChoice5=enabled?'quiet':'enabled';
+   if(enabled)audio.stop({keepLocation:true});
+   else{
+    p.voice=true;p.soundChoice5='enabled';audio.activate();
+    main.querySelector('#listen')?.click();
+   }
+   save();header();
+ };
+}
+function returnCaption(){
+ if(!['mission','result','fossil-chapter'].includes(page))return '';
+ if(['daily','weekly'].includes(requestId))return page==='fossil-chapter'||child().round?.schedule?.weekly?'Weekly project':'Daily adventure';
+ return ({books:'Story loft',gallery:'All missions'})[requestId]||'';
+}
+function returnToList(){
+ if(!returnCaption())return home();
+ if(requestId==='books')return books();
+ if(requestId==='gallery')return gallery();
+ dailyPage(child().round?.schedule?.weekly?'week':'day');
+}
+function parkActivity(id){
+ reset('recreation');
+ if(id==='fishing'){
+   ensureTown(child());audio.location('harbor');
+   cleanup=renderFishing(main,child(),townAPI(),home);
+ }else{
+   audio.location('workshop');
+   cleanup=parkPlay(main,child(),id==='drawing'?'studio':'golf',{back:home,save,sound:audio.sound});
+ }
+}
+function openOriginal(){
+ document.body.dataset.world=requestId;
+ document.title=originalTitles[requestId]+' · Brain Quest';
+ addEventListener('message',e=>{
+   if(e.origin===location.origin&&e.source===parent&&e.data?.type==='bq:leave-original')leaveWorldLesson();
+ });
+ addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open]')){
+     e.preventDefault();leaveWorldLesson();
+   }
+ });
+ if(!silent())audio.activate();
+ if(Object.hasOwn(games,requestId))begin(requestId);
+ else if(requestId==='museum')fossilChapter(home);
+ else if(requestId==='books')books();
+ else if(requestId==='adventure')startAdventure();
+ else if(requestId==='gallery')gallery();
+ else if(requestId==='parents')parents();
+ else if(requestId==='daily'||requestId==='weekly')dailyPage(requestId==='daily'?'day':'week');
+ else if(requestId==='resume')child().round&&!child().round.completed?mission():gallery();
+ else if(requestId==='town')villagePage();
+ else if(['golf','drawing','fishing'].includes(requestId))parkActivity(requestId);
+ else petPage(requestId==='petshop'?'shop':requestId);
+ parent.postMessage({type:'bq:original-ready'},location.origin);
+}
+if(embedded)openOriginal();else if(location.hash==='#parents')parents();else home();

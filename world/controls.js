@@ -7,7 +7,7 @@ export function controls(api){
  addEventListener('blur',reset);
  new MutationObserver(reset).observe(sheet,{attributes:true,attributeFilter:['open']});
  addEventListener('keydown',e=>{
-  if(sheet.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   keys.add(e.code);
   if(e.code==='Escape')$('pause').click();
   if(e.code==='KeyE'&&!$('context').hidden)$('context').click();

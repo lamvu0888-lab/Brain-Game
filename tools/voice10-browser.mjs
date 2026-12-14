@@ -3,8 +3,9 @@
 import {chromium,webkit} from 'playwright';
 import {fileURLToPath} from 'node:url';
 import {performances} from '../docs/voices10.js';
+import {friendTakes} from '../docs/voices11.js';
 
-const paths=new Set(['/voices10.js','/expressive.js',...Object.values(performances).map(([path])=>path.slice(1))]);
+const paths=new Set(['/voices10.js','/voices11.js','/expressive.js',...Object.values({...performances,...friendTakes}).map(([path])=>path.slice(1))]);
 for(const engine of [chromium,webkit]){
  const executablePath=engine===chromium?process.env.BQ_CHROMIUM_PATH:process.env.BQ_WEBKIT_PATH;
  const browser=await engine.launch({executablePath});
@@ -20,10 +21,11 @@ for(const engine of [chromium,webkit]){
   await page.goto('http://localhost/');
   const result=await page.evaluate(async()=>{
    const {performances}=await import('./voices10.js');
+   const {friendTakes}=await import('./voices11.js');
    const {takeFor,decodeTake}=await import('./expressive.js');
    const ctx=new OfflineAudioContext(1,48000,48000);
    let count=0,quietest=1;
-   for(const line of Object.keys(performances)){
+   for(const line of Object.keys({...performances,...friendTakes})){
     const take=takeFor(line);
     const buffer=await decodeTake(ctx,take);
     const [,start,end]=take,rate=buffer.sampleRate;

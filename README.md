@@ -1,8 +1,8 @@
-# Brain Quest 7 · Sunbeam Village
+# Brain Quest 8 · Sunbeam Village
 
 [Play in 3D](https://lamvu0888-lab.github.io/Brain-Game/) · [Play Classic](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent dashboard](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
-Visit the bakery, greenhouse and library with your puppy. Complete the Sunbeam Festival and build your own miniature garden. Tap the festival ribbon and choose **Walk me there** to begin.
+Tap **Explore** to meet five friends, play together or visit the Learning Hall. Choose **Learn** for all 41 original activities, questions and stories. Pick **Crystal Lake** on the world map and help Oliver build a bridge to Whispering Forest.
 
 [Web release notes, controls, installation, tests, performance and rollback](WORLD7.md)
 

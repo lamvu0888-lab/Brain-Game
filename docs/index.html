@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#65c7ec"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon.svg"><link rel="apple-touch-icon" href="./assets/icon-180.png">
-<title>Brain Quest 7 · Sunbeam Village</title><link rel="stylesheet" href="./quest7.css">
+<title>Brain Quest 8 · Sunbeam Village</title><link rel="stylesheet" href="./quest7.css">
 </head><body>
 <canvas id="game" tabindex="0" aria-label="Sunbeam Village. Tap a place to walk or use WASD. Drag to look around."></canvas>
 <div id="hud">
@@ -11,6 +11,12 @@
 <button id="quest" aria-label="Festival mission"><svg viewBox="0 0 32 32"><path fill="#f49e28" d="M6 15Q0 5 15 1L17 15M17 16Q26 3 31 17L17 18M16 17Q20 29 7 31L14 16M15 16Q10 25 1 20L14 14Z"/><circle cx="15" cy="16" r="4" fill="#fff" stroke="#cf7022"/></svg><span><small id="progress">Sunbeam Festival</small><b id="goal">Visit the bakery</b></span></button>
 <nav><button class="round" id="map" aria-label="Village map"></button><button class="round" id="audio" aria-label="Sound"></button><button class="round" id="pause" aria-label="Pause"></button></nav>
 </header>
+<div id="journey">
+<button id="guide" aria-label="Explorer guide"><svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" stroke="#bd7435" fill="#ffd373"/><circle cx="18" cy="18" r="12" stroke="#fff5b2" fill="#317e85"/><path d="m26 7-4 14-12 8 4-14z" stroke="#154a52" fill="#fffad6"/><path d="m26 7-4 14-8-6z" stroke="none" fill="#ff8257"/><circle cx="18" cy="18" r="2" fill="#663a21" stroke="#fff8de" stroke-width="1"/></svg><span>Explore</span></button>
+<button id="learning" aria-label="Activities &amp; stories"><svg aria-hidden="true" viewBox="0 0 36 36"><g stroke="#553c54"><path d="M2 8q8-1 16 2 8-3 16-2v22q-10-1-16 2-7-3-16-2Z" fill="#fa7353"/><path d="M5 4q8-1 13 4 6-5 13-4v22q-9-1-13 3-4-4-13-3Zm13 4v20" fill="#fff3cf"/></g><path stroke="#bd7450" stroke-width="2" d="m8 11 6 2m-6 3 6 2m8-5 6-2m-6 7 6-2"/><path fill="#31ad9b" stroke="none" d="M21 6v16l3-3 2 2V4Z"/></svg><span>Learn</span></button>
+<button id="cycle" aria-label="Ride a bike"><svg aria-hidden="true" viewBox="0 0 40 34"><g stroke="#25505c" stroke-width="3"><circle cx="9" cy="23" r="7"/><circle cx="31" cy="23" r="7"/></g><path stroke="#ec7549" stroke-width="2.6" d="m9 23 6-12 4 12H9l6-10h12l-8 10m12 0L25 5h4"/><path stroke="#543a35" stroke-width="3" d="M11 10h6M27 5h4"/></svg><span>Bike</span></button>
+</div>
+<button id="region" hidden></button>
 <div id="stick"><i></i><span></span></div>
 <button id="tips" aria-label="Meet your explorer">Tap to walk · Drag to look</button>
 <div id="tools"><button class="round" id="jump" aria-label="Jump" title="Jump"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16 16 4l11 12M16 5v17M6 27h20" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="round" id="view" aria-label="Change camera"></button><button class="round" id="build" aria-label="Build"></button><button id="pet" aria-label="Play with puppy"><img alt="" src="./assets/pets4/puppy-happy.webp"></button></div>

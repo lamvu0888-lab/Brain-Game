@@ -25,6 +25,23 @@
 <link rel="stylesheet" href="./fossil-chapter.css">
 <link rel="stylesheet" href="./supplies4.css">
 <link rel="stylesheet" href="./adventure5.css">
+<style>
+/* The world portal keeps one exit and one audio control within reach. */
+body[data-world] #mast{position:sticky;top:0;background:#183f44;border:0;color:#fff4d8}
+body[data-world] #mast .mast-inner{gap:6px;padding:6px max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left))}
+body[data-world] #mast button{color:#20483c;background:#fff7d9;border-radius:32px;min-height:42px}
+body[data-world] #mast .stars{color:#563b14}
+body[data-world] #screen{padding-top:14px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+body[data-world] .shellbar{position:static;background:transparent}
+body[data-world] #phone-navigation,
+body[data-world][data-page=recreation] :is([data-fish=back],[data-out]),
+body[data-world][data-page=world] [data-vt=town]{display:none}
+body[data-world] .mission-head h1{font-size:clamp(1.4rem,3vw,2rem)}
+body[data-world] .session-panel{padding:clamp(8px,1.5vw,18px)}
+body[data-world] .tools{justify-content:center}
+body[data-world] #mast .soundbtn{width:42px;height:42px}
+@media(max-height:475px){body[data-world] #mast .mast-inner{padding-block:3px}body[data-world] #screen{padding-top:8px}}
+</style>
 <title>Brain Quest 5.0 · My Adventure World</title>
 </head>
 <body><a class="skip" href="#screen">Skip to adventure</a>
