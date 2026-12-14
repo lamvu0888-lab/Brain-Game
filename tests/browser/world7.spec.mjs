@@ -18,6 +18,15 @@ test('walk with puppy, follow the festival, drag ingredients, resume offline and
   await assertNoOverflow(page);
   await expect(page.locator('#stars')).toHaveText('46');
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:55000});
+  await expect(page.locator('body')).toHaveAttribute('data-evening','');
+  await click('Pause');await click('Hide controls');
+  await expect(page.locator('#quest')).toBeHidden();
+  await click('Show controls');await expect(page.locator('#quest')).toBeVisible();
+  await click('Pause');await click('Sunny morning');
+  await expect(page.locator('body')).not.toHaveAttribute('data-evening','');
+  await click('Pause');await click('After the rain');
+  await expect(page.locator('body')).toHaveAttribute('data-evening','');
+  expect(await page.evaluate(async()=>!!await caches.match(new URL('assets/horizon.webp',location.href)))).toBeTruthy();
   await page.keyboard.down('w');
   await page.waitForFunction(()=>window.bqQA().player[2]<6);
   await page.keyboard.up('w');

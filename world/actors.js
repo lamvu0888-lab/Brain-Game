@@ -1,4 +1,4 @@
-// Brain Quest's little toy theatre. Each joint owns one colour-batched mesh.
+// The village cast. Each joint owns one colour-batched mesh.
 // Parents move the roots in metres. +Z is the face, Y=0 is the floor.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -17,14 +17,40 @@ const uniforms={
   library:[0xa056a8,0x503768,0xffaf61],
   home:[0x679fb7,0x2c466f,0xe9963b]
 };
-const shine=new THREE.Color(2.6,2.7,2.6);
+const shine=new THREE.Color(3.4,3.3,3.1);
 function joint(parent,x=0,y=0,z=0,name=''){
   const j=new THREE.Group(); j.position.set(x,y,z); j.name=name;
   if(parent)parent.add(j);
   return j;
 }
-// All geometry is authored in joint space. Vertex shading approximates soft
-// occlusion along seams and rounded undersides without any extra texture fetch.
+// Tileable microstructure in joint space. Mipmaps soften the fibres when the
+// camera pulls back. The same tile doubles as a very shallow relief map.
+function fibre(fur){
+  const n=64,data=new Uint8Array(n*n*4);
+  // Seeded tapered strokes, smoothly blended at the ends of the tile.
+  const knot=(x,y)=>{
+    const seed=sin(((x+n)%n)*263.51+((y+8)%8)*71.16)*39817.131;
+    return 2*(seed-Math.floor(seed))-1;
+  };
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const u=tau*x/n,v=tau*y/n;
+    const row=Math.floor(y/8),t=(y%8)/8;
+    const thread=x+sin(v*1.5+2*u)*sin(v*.5);
+    const a=Math.floor(thread),b=thread-a;
+    const stroke=k=>(1-b)*knot(a,k)+b*knot(a+1,k);
+    const value=fur
+      ?(.77*((1-t)*stroke(row)+t*stroke(row+1))+.17*sin(u*11+v*13))
+      :sin(12*u)*cos(12*v)*.61+sin(24*v)*.23+cos(14*u+14*v)*.16;
+    const c=Math.round(218+value*37),offset=4*(y*n+x);
+    data[offset]=data[offset+1]=data[offset+2]=c;data[offset+3]=255;
+  }
+  const map=new THREE.DataTexture(data,n,n);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.generateMipmaps=true;map.magFilter=THREE.LinearFilter;
+  map.minFilter=THREE.LinearMipmapLinearFilter;map.needsUpdate=true;
+  return map;
+}
+// Ambient shading accentuates rounded undersides and folds.
 function piece(j,g,c,x=0,y=0,z=0,rz=0,rx=0,ry=0){
   if(!g.index)g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
   if(g.attributes.uv)g.deleteAttribute('uv');
@@ -32,7 +58,7 @@ function piece(j,g,c,x=0,y=0,z=0,rz=0,rx=0,ry=0){
   g.translate(x,y,z);
   const n=g.attributes.normal, rgb=new Float32Array(n.count*3), color=new THREE.Color(c);
   for(let i=0;i<n.count;i++){
-    const light=.92+.09*n.getY(i);
+    const light=.97+.21*n.getY(i);
     rgb[3*i]=color.r*light;
     rgb[3*i+1]=color.g*light;
     rgb[3*i+2]=color.b*(light+.035);
@@ -42,11 +68,29 @@ function piece(j,g,c,x=0,y=0,z=0,rz=0,rx=0,ry=0){
   return g;
 }
 function finish(root,tick){
-  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.73});
+  const dog=root.name==='puppy',map=fibre(dog);
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:dog?.82:.7,
+    map,bumpMap:map,bumpScale:dog?.21:.094});
+  const wet=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.24});
+  // Soft reflected light wraps toward the camera so eyes and expressions
+  // remain legible even in the shadow of a shop or a wide hat.
+  m.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      outgoingLight+=diffuseColor.rgb*(.052+.13*facing)*vec3(1.,.86,.78);
+      outgoingLight+=pow(1.-facing,3.)*vec3(.085,.037,.023)*max(.0,normal.y+.2);
+      #include <opaque_fragment>`);
+  };
   root.traverse(j=>{
     if(!j.shapes)return;
     const g=mergeGeometries(j.shapes);
-    const mesh=new THREE.Mesh(g,m);
+    const p=g.attributes.position,uv=new THREE.BufferAttribute(new Float32Array(2*p.count),2);
+    const scale=dog?4.8:8;
+    for(let i=0;i<p.count;i++){
+      uv.setXY(i,scale*(p.getX(i)+.65*p.getZ(i)),scale*(p.getY(i)+.43*p.getZ(i)));
+    }
+    g.setAttribute('uv',uv);
+    const mesh=new THREE.Mesh(g,j.name==='eye'||j.name==='tongue'?wet:m);
     mesh.receiveShadow=true;
     j.add(mesh);delete j.shapes;
   });
@@ -101,7 +145,7 @@ function cord(j,c,r,points,end=1,n=6,segments=0){
   return piece(j,g,c);
 }
 function ring(j,c,x,y,z,r,h,depth=1,rx=0,rz=0){
-  return piece(j,new THREE.TorusGeometry(r,h,6,24).rotateX(PI*.5).scale(1,1,depth),c,x,y,z,rz,rx);
+  return piece(j,new THREE.TorusGeometry(r,h,5,r<.1?16:24).rotateX(PI*.5).scale(1,1,depth),c,x,y,z,rz,rx);
 }
 function badge(j,x,y,z,r,angle=0){
   const s=new THREE.Shape();
@@ -120,23 +164,26 @@ function peepers(head,x,y,z,scale,iris,dog=false){
     eyes.push(e);
     ball(e,ink,0,.003,0,.053,.064,.021,0,0,16);
     ball(e,dog?0x8a5336:0xfff8e3,0,-.003,.003,.050,.058,.023,0,0,16);
-    ball(e,iris,-s*.002,-.002,.013,.045,.056,.022,0,0,16);
-    ball(e,0x1a1722,-s*.003,.009,.021,.040,.047,.021,0,0,16);
+    ball(e,iris,-s*.002,-.002,.013,.045,.056,.022);
+    ball(e,0x1a1722,-s*.003,.009,.021,.040,.044,.021);
     ball(e,0x12121c,-s*.004,.001,.024,.031,.039,.019);
-    ball(e,shine,-.015,.024,.043,.013,.013,.006,0,0,10);
+    ball(e,shine,-.015,.024,.043,.015,.015,.006,0,0,10);
     ball(e,shine,.015,-.017,.041,.006,.006,.003,0,0,8);
     if(!dog)cord(e,ink,.006,[[s*.027,.048,0],[s*.05,.04,0],[s*.064,.05,0]],.04);
   }
   return t=>{
     const f=t%3.81,h=t%6.53,b=max(0,1-abs(f-2.8)*12,1-abs(h-1.73)*14);
-    for(const e of eyes)e.scale.y=scale*(1-.94*b);
+    for(const e of eyes){
+      e.scale.y=scale*(1-.94*b);
+      e.rotation.y=Math.sign(e.position.x)*.31+.058*sin(.92*t)*sin(2.3*t);
+    }
   };
 }
 function face(head,role){
   const dark=role==='greenhouse',librarian=role==='library';
   const skin=dark?0xb46542:role==='bakery'?0xe79864:0xffbb87;
-  const hair=dark?0x352130:librarian?0x9f412b:role==='home'?0x68504b:0x673126;
-  const glint=dark?0x523043:librarian?0xcb5830:role==='home'?0x8c7370:0x9c4b28;
+  const hair=dark?0x352130:librarian?0x9f412b:role==='home'?0x68504b:role==='pier'?0x392736:role==='market'?0x9d5425:0x673126;
+  const glint=dark?0x523043:librarian?0xcb5830:role==='home'?0x8c7370:role==='pier'?0x624354:role==='market'?0xf59e36:0xb35b32;
   form(head,skin,[[-.261,.04,.044,0,.058],[-.253,.106,.096,0,.04],[-.218,.181,.166,0,.019],
     [-.17,.237,.214],[-.109,.27,.247],[-.03,.278,.254],[.06,.277,.246],[.16,.25,.211],[.22,.186,.168],[.267,.045,.041]],32);
   ball(head,hair,0,.019,-.067,.302,.301,.259,0,0,24);
@@ -149,6 +196,8 @@ function face(head,role){
       return [v*.286*sin(b),y,-.067-v*.243*cos(b)];
     });
     cord(head,strand,.029+.0035*sin(i*4),rows,.14,8);
+    const strandLight=rows.slice(2,6).map(([x,y,z])=>[x+.021*sin(a),y,-.067+(z+.067)*1.113]);
+    cord(head,glint,.005,strandLight,.08,4,4);
   }
   const blink=peepers(head,.11,-.045,.231,.91,dark?0xae6327:0x38687b);
   for(const s of sides){
@@ -157,6 +206,7 @@ function face(head,role){
     const cheek=joint(head,.178*s,-.108,.179);
     cheek.rotation.y=s*.694;
     ball(cheek,dark?0xb45947:0xf58b76,0,0,0,.044,.016,.008,.08*s);
+    for(let k=-1;k<=1;k++)ball(cheek,dark?0x81392d:0xb75c45,k*.018,.018+.005*cos(k*3),.006,.0048,.0048,.002,0,0,6);
     cord(head,hair,.014,[[s*.066,.05,.241],[s*.106,.069,.231],[s*.135,.07,.214],[s*.165,.059,.190]],.18);
     ball(head,hair,s*.251,.052,.069,.053,.127,.066,s*.25);
     ball(head,glint,s*.254,.053,.101,.023,.092,.037,s*.25);
@@ -192,6 +242,21 @@ function face(head,role){
     ring(head,cherry,0,.173,0,.323,.014,.982);
     ball(head,hair,-.036,-.129,.235,.056,.022,.017,-.18);
     ball(head,hair,.036,-.129,.235,.056,.022,.017,.18);
+  }else if(role==='pier'){
+    // A sailor's wool cap with a turned cuff and a striped pompom.
+    form(head,0x183459,[[.115,.32,.31],[.227,.303,.3],[.315,.236,.24],[.372,.105,.13],[.382,.03,.04]],24);
+    form(head,0x3a699e,[[.108,.314,.31],[.123,.34,.333],[.206,.334,.325],[.226,.315,.306]],24);
+    for(const y of [.139,.17])ring(head,cream,0,y,0,.336,.007,.981);
+    ball(head,cherry,0,.4,0,.082);
+    badge(head,0,.168,.338,.06);
+  }else if(role==='market'){
+    // Two gathered puffs and a little shop-colour ribbon.
+    for(const s of sides){
+      ball(head,hair,s*.257,.18,-.079,.132,.145,.139);
+      ring(head,0x66d0be,s*.232,.129,-.072,.105,.017,1,0,-s*.62);
+      ball(head,cherry,s*.07,.253,.177,.092,.061,.044,.37*s);
+    }
+    ball(head,0xf98f52,0,.25,.21,.04);
   }else{
     const hat=joint(head,0,.154,-.025,'cap');
     hat.rotation.z=-.084;hat.rotation.x=-.095;
@@ -199,10 +264,17 @@ function face(head,role){
     form(hat,c,[[-.016,.303,.292],[.033,.317,.307],[.1,.291,.27],[.158,.243,.224],[.195,.159,.161],[.209,.024,.026]],24);
     ball(hat,c,0,0,straw?0:.138,straw?.407:.304,.029,straw?.388:.267,0,-.09,24);
     ring(hat,straw?cherry:0x955332,0,.051,0,.3,.027,.958);
+    ring(hat,straw?cream:0xffda8b,0,.057,0,.326,.006,.96);
+    ring(hat,straw?0xcb7930:0xa65225,0,.005,0,.309,.012,.96);
+    if(role==='explorer'){
+      bun(hat,0x793b2a,0,.052,-.311,.114,.069,.018,.017);
+      bun(hat,brass,0,.052,-.321,.063,.044,.011,.009);
+      bun(hat,0x8a452b,0,.052,-.33,.038,.022,.009,.004);
+    }
     ball(hat,0xd08329,0,.212,0,.041,.023,.038);
-    for(const a of [0,1.57,3.14,4.71]){
-      const points=[[.299,.062],[.28,.118],[.224,.174],[.117,.204],[.014,.21]].map(([r,y])=>[cos(a)*r,y,sin(a)*r*.94]);
-      cord(hat,straw?0xeeb858:0xd89138,.004,points,.75);
+    for(let a=0;a<tau-.01;a+=PI/3){
+      const points=[[.306,.062],[.28,.118],[.224,.168],[.117,.199],[.014,.21]].map(([r,y])=>[cos(a)*r,y,sin(a)*r*.94]);
+      cord(hat,straw?0xeeb858:0xd89138,.005,points,.75,4,5);
     }
     const pin=joint(hat,.163,.086,.235);pin.rotation.y=.62;
     ball(pin,0x187c77,0,0,0,.058,.057,.016);
@@ -228,9 +300,16 @@ function pack(torso){
   bun(back,0xa64d27,0,-.067,.19,.04,.028,.01,.005);
   ball(back,0x237d78,0,.101,.137,.063,.062,.016);
   badge(back,0,.102,.153,.043,.06);
+  for(let i=-5;i<=5;i++){
+    // Lightweight saddle stitching along the leather flap.
+    const x=i*.02;
+    piece(back,new THREE.BoxGeometry(.012,.004,.003),0xffd398,x,.034,.131);
+    piece(back,new THREE.BoxGeometry(.012,.004,.003),0xffd398,x,-.123,.164);
+  }
   for(let s of sides){
     bun(back,0x893c23,s*.125,.094,.128,.047,.21,.024,.011);
     ball(back,brass,s*.125,.039,.145,.013,.013,.008,0,0,8);
+    ring(back,brass,s*.125,.128,.147,.025,.006,.7,PI*.5);
     cord(back,leather,.025,[[.11*s,.137,.01],[.13*s,.174,-.11],[.133*s,.123,-.247],[.119*s,.036,-.273],[.113*s,-.083,-.284],[.133*s,-.146,-.112]]);
   }
   // A rolled blanket, folded trail map and water flask.
@@ -238,6 +317,7 @@ function pack(torso){
   form(roll,0x48798a,[[-.226,.056,.056],[-.21,.069,.069],[.21,.069,.069],[.226,.056,.056]]);
   for(let s of sides){
     ring(roll,leather,0,s*.129,0,.068,.014);
+    ring(roll,0x65b8ae,0,s*.186,0,.067,.006);
     ring(roll,0x99c5b2,0,s*.223,0,.043,.011);
   }
   bun(back,0x288887,-.204,-.052,.019,.083,.174,.097,.033);
@@ -261,7 +341,18 @@ function person(role,outfit){
   ring(torso,scarf,0,.491,0,.144,.047,.91,.08,-.174);
   ball(torso,scarf,.149,.434,.098,.059,.052,.05);
   bun(torso,scarf,.185,.364,.115,.083,.145,.045,.019,.32);
-  if(role==='explorer')pack(torso);
+  let pennant;
+  if(role==='explorer'){
+    pack(torso);
+    pennant=joint(torso,-.14,.47,-.1,'scarf fringe');
+    form(pennant,scarf,[[-.316,.051,.009,-.133,-.206],[-.21,.052,.017,-.115,-.164],[-.089,.045,.022,-.068,-.08],[0,.049,.025]],8);
+    form(pennant,cream,[[-.28,.052,.015,-.127,-.194],[-.257,.052,.016,-.123,-.185]],8);
+    for(let i=-2;i<=2;i++)cord(pennant,scarf,.007,[[i*.018-.133,-.307,-.204],[i*.018-.14,-.348,-.227]],.41,4,2);
+  }
+  if(role==='market'||role==='pier'){
+    bun(torso,role==='market'?0x30776c:0x223759,-.107,.267,.114,.103,.108,.025,.016,.08,0,-.48);
+    badge(torso,-.109,.276,.139,.036);
+  }
   if(role==='bakery'||role==='greenhouse'){
     form(torso,role==='bakery'?0xffffff:trim,[[-.049,.213,.094,0,.089],[.004,.212,.079,0,.109],[.204,.17,.051,0,.125],[.345,.125,.034,0,.111]]);
     bun(torso,role==='bakery'?0xf0c898:0x1b6960,0,.12,.19,.192,.106,.017,.015);
@@ -290,6 +381,8 @@ function person(role,outfit){
     ball(boot,0xd77934,0,-.051,.116,.089,.051,.072);
     ring(boot,0x9a3d27,0,-.005,0,.077,.024);
     ring(boot,leather,0,.006,0,.073,.021);
+    bun(boot,0xdc853d,0,-.026,-.088,.051,.118,.023,.01);
+    bun(boot,0xf1b661,0,-.079,-.092,.117,.011,.01,.003);
     for(let i=0;i<2;i++)cord(boot,cream,.008,[[-.05,.006+i*.017,.112-i*.036],[0,.018+i*.018,.109-i*.036],[.05,.006+i*.017,.112-i*.036]],1,5,3);
     legs.push({leg,knee,boot,s});
   }
@@ -307,6 +400,7 @@ function person(role,outfit){
     hip.position.y=.465+air+.009*stride-(sit?.25:pet?.04:0);
     hip.rotation.y=.095*swing;
     torso.rotation.set(lean+.02*sin(now*3.1),-.195*swing,-.061*swing+.015*sin(now*2.8));
+    if(pennant)pennant.rotation.set(.12+.058*sin(now*3.5)+stride*(.383+.08*cos(phase)),.08*sin(now*4),-.061-.052*cos(now*2));
     head.rotation.set(-lean*.55-.05+.043*sin(now*2.12)+.014*stride*sin(phase*2),.187*sin(now*1.42)*(1-stride)+.077*swing,.045*sin(now*1.89)+swing*.057);
     look(now,action==='talk'||happy);
     for(let {leg,knee,boot,s} of legs){
@@ -330,13 +424,38 @@ function person(role,outfit){
 export const explorer=(outfit='teal')=>person('explorer',outfit);
 export const villager=id=>person(id,id);
 
+// Narrow, folded locks grow from the same vertices as the animated ear or
+// coat. Shared base normals blend the roots into the coat at glancing angles.
+function tufts(j,g,color,length,skip){
+  const p=g.attributes.position,n=g.attributes.normal;
+  const points=[],normals=[],indices=[];
+  for(let i=0;i<p.count;i+=skip){
+    const root=vec().fromBufferAttribute(p,i),out=vec().fromBufferAttribute(n,i);
+    if(abs(out.y)>.88||out.z>.7)continue;
+    const across=vec(out.z,0,-out.x).normalize();
+    const l=length*(.72+.23*cos(1.34*i)),bend=sin(4*i)*.26;
+    const a=points.length/3;
+    for(const [width,t,h] of [[-.4,0,-.11],[.4,0,-.11],[bend*.5,.42,.23],[bend,1,.19]]){
+      const v=root.clone().addScaledVector(across,l*width).addScaledVector(out,l*h);
+      points.push(v.x,v.y-t*l,v.z);
+      const axis=out.clone().addScaledVector(across,width*.45).normalize();
+      normals.push(axis.x,axis.y,axis.z);
+    }
+    indices.push(a,a+2,a+1,a+1,a+2,a+3,a,a+3,a+2);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geo.setIndex(indices);
+  piece(j,geo,color);
+}
 export function puppy(){
   const honey=0xed9b40,milk=0xffe3a8,sun=0xffbd5d,ear=0xbf6025,deep=0x863a24;
   const root=joint(null,0,0,0,'puppy');
   const rump=joint(root,0,.306,0,'haunches');
   const chest=joint(rump,0,0,.075,'heart');
   const head=joint(chest,0,.272,.208,'puppy head');
-  ball(chest,honey,0,.01,-.076,.168,.162,.309,0,-.06,20);
+  tufts(chest,ball(chest,honey,0,.01,-.076,.168,.162,.309,0,-.06,20),honey,.026,3);
   ball(chest,sun,0,.059,.081,.187,.214,.176,0,.33,18);
   ball(chest,milk,0,.027,.129,.153,.185,.151,0,.11,16);
   for(const s of sides){
@@ -354,7 +473,8 @@ export function puppy(){
   cord(tail,honey,.061,[[0,0,0],[0,.019,-.104],[0,.115,-.203],[0,.254,-.219]],.55,11);
   cord(tail,milk,.047,[[0,.148,-.19],[0,.24,-.218],[0,.327,-.194],[0,.363,-.157]],.06,10);
   for(const s of sides)cord(tail,sun,.038,[[0,.061,-.162],[s*.038,.128,-.23],[s*.039,.213,-.249]],.03,7);
-  form(head,sun,[[-.196,.05,.054,0,.031],[-.181,.121,.131,0,.012],[-.135,.202,.173],[-.078,.231,.211],[-.013,.24,.214],[.079,.234,.205],[.162,.197,.18],[.212,.133,.14],[.234,.074,.077],[.24,.023,.025]],28);
+  const coat=form(head,sun,[[-.196,.05,.054,0,.031],[-.181,.121,.131,0,.012],[-.135,.202,.173],[-.078,.231,.211],[-.013,.24,.214],[.079,.234,.205],[.162,.197,.18],[.212,.133,.14],[.234,.074,.077],[.24,.023,.025]],28);
+  tufts(head,coat,sun,.035,3);
   for(const s of sides){
     const x=s*.198;
     ball(head,honey,s*.163,.006,.094,.084,.121,.109,.133*s);
@@ -379,7 +499,8 @@ export function puppy(){
       ball(head,0xbd7436,s*x,y,z,.005,.005,.004,0,0,7);
     }
     const e=joint(head,s*.181,.121,-.013,'floppy ear');
-    form(e,ear,[[-.28,.011,.016,.094*s,.012],[-.264,.043,.062,.101*s,.003],[-.214,.071,.096,.097*s,-.004],[-.129,.069,.139,.084*s,-.014],[-.044,.074,.12,.073*s,-.009],[.042,.077,.088,.043*s,0],[.075,.046,.044,.016*s,.013],[.083,.015,.02]],16);
+    const flap=form(e,ear,[[-.28,.011,.016,.094*s,.012],[-.264,.043,.062,.101*s,.003],[-.214,.071,.096,.097*s,-.004],[-.129,.069,.139,.084*s,-.014],[-.044,.074,.12,.073*s,-.009],[.042,.077,.088,.043*s,0],[.075,.046,.044,.016*s,.013],[.083,.015,.02]],16);
+    tufts(e,flap,0xc96529,.037,2);
     cord(e,0xe58a3b,.016,[[s*.046,.04,.072],[s*.085,.009,.092],[s*.1,-.103,.115],[s*.109,-.192,.103]],.07,7);
     cord(e,0xd7792d,.014,[[s*.085,-.01,-.097],[s*.108,-.133,-.141],[s*.113,-.22,-.091]],.05,7);
     ears.push({e,s});
@@ -388,7 +509,7 @@ export function puppy(){
       ball(leg,fore?sun:honey,0,-.049,0,.079,.113,.083,0,fore?-.04:-.19);
       const paw=joint(leg,0,-.12,0,'pup paw');
       form(paw,fore?sun:honey,[[-.131,.057,.057],[-.062,.06,.061],[.024,.07,.067]],12);
-      ball(paw,milk,0,-.14,.026,.077,.06,.094,0,0,14);
+      ball(paw,milk,0,-.14,.026,.077,.06,.094,0,0,12);
       for(let i=-1;i<=1;i++)ball(paw,0xffe9b4,i*.037,-.157,.084-abs(i)*.014,.034,.04,.043,0,0,9);
       legs.push({leg,paw,sign:s*(fore?1:-1),fore});
     }

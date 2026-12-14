@@ -63,3 +63,33 @@ body:not(.atlas) #atlas{display:none}
 .atlas #notice{top:auto;bottom:12%}
 @media(max-width:560px),(max-height:520px){#atlas>button{padding:4px 6px;min-height:31px;font-size:12px}#atlas footer button{padding:6px 11px;min-height:36px}}
 @media(max-width:359px),(max-height:370px){#atlas>button{font-size:11px;padding:3px;min-height:29px}}
+@media(max-height:435px){#atlas>button{padding-inline:3px;font-size:11px}}
+
+/* Keep the view of the skyline open and the touch targets generous. */
+body[data-evening] #game{background:#504065}
+body[data-evening]:is(.explore,.atlas) #hud::before{
+ content:"";position:fixed;pointer-events:none;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 50% 46%,transparent 43%,#17113624 80%,#0e092f61 100%)
+}
+body[data-evening] #hud{isolation:isolate}
+body[data-evening] #hud :is(#profile,#quest,.round,#pet){
+ color:#fff8e8;border:1.5px solid #ffe5ba99;
+ background:linear-gradient(155deg,#343048e8,#121930d9);
+ box-shadow:0 3px 12px #160e2b38,inset 0 1px 0 #ffffff27
+}
+body[data-evening] #hud :is(#profile,#quest,.round,#pet):hover{background-color:#755470}
+body[data-evening] #profile strong,body[data-evening] #quest small,body[data-evening] #hud #hint{color:#ffda84}
+body[data-evening] #stick{background:#241d3945;border-color:#fff5dca6}
+body[data-evening] #tips{background:#15112bb8}
+body[data-evening] #hud #quest{padding-inline:12px 17px}
+body[data-evening] #hud #profile{padding-left:4px}
+@media(min-height:531px) and (min-width:761px){
+ body[data-evening] #hud :is(#profile,#quest){height:54px;padding-block:3px}
+ body[data-evening] #profile img{width:43px;height:43px}
+ body[data-evening] #pet img{width:56px;height:56px}
+}
+.explore.quiet #hud>*{display:none!important}
+#restore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));font-size:13px;padding:7px 12px;border:1px solid #fff7e66b;background:#151226a8;color:#fff9ea;box-shadow:none;min-height:42px}
+body:not(.quiet) #restore{display:none}
+#loading{background:radial-gradient(ellipse at 33% 65%,#ffdc97,transparent 60%),linear-gradient(#463f73,#efabb0 63%,#7b708c);color:#201d39}
+#loading a{color:#221632}

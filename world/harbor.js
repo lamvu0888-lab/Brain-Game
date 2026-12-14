@@ -1,10 +1,36 @@
 import * as T from 'three';
 import {batch} from './render.js';
 
+// Salt-stained boards share one grain map. Turn alternate boards around
+// to break up the pattern between seams.
+function driftwood(){
+ const canvas=document.createElement('canvas');
+ canvas.width=512;canvas.height=96;
+ const c=canvas.getContext('2d');
+ let seed=731;
+ const r=()=>((seed=Math.imul(seed,48271)>>>0)/4294967296);
+ c.fillStyle='#e6d7c5';c.fillRect(0,0,512,96);
+ for(let i=0;i<690;i++){
+  const x=r()*600-120,y=r()*96,w=r()*180;
+  c.strokeStyle=i%3?'#53283926':'#fff7d28a';
+  c.lineWidth=.12+r()*1.53;c.beginPath();c.moveTo(x,y);
+  c.bezierCurveTo(x+w*.32,y+r()*5-2.5,x+w*.76,y+r()*5-2.5,x+w,y+1);c.stroke();
+ }
+ for(const [x,y] of [[74,24],[365,66]]){
+   for(let k=1;k<7;k++){
+    c.beginPath();c.ellipse(x,y,k*4,k*1.34,0,0,Math.PI*2);
+    c.lineWidth=k===1?3:1;c.strokeStyle='#673b3461';c.stroke();
+   }
+ }
+ c.fillStyle='#52213455';c.fillRect(0,0,512,3);c.fillRect(0,94,512,2);
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ texture.anisotropy=4;return texture;
+}
+
 // The quay stands on piles below the island's edge. Keep the wet planks
 // level with the paths and leave a broad landing in front of the boathouse.
 export function harbor(root){
- const quay=new T.Group(), fleet=[],birds=[], mats=new Map();
+ const deck=new T.Group(),wood=driftwood(),quay=new T.Group(), fleet=[],birds=[], mats=new Map();
  const material=c=>{
   if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.68}));
   return mats.get(c);
@@ -21,7 +47,9 @@ export function harbor(root){
    const z=13.29+i*.254;
    for(let j=0;j<3;j++){
     const x=-9.1+j*3.1;
-    plank(quay,[0xb78051,0xcc8a55,0xc19265,0xb9764c][(i*3+j)%4],x,-.104,z,3.087,.22,.245);
+    const board=plank(deck,[0xb78051,0xcc8a55,0xc19265,0xb9764c][(i*3+j)%4],x,-.104,z,3.087,.22,.245);
+    board.rotation.y=i%2?Math.PI:0;
+    Object.assign(board.material,{name:'quay',map:wood,bumpMap:wood,bumpScale:.044,roughness:.37});
     for(const a of [-1,1])pin(quay,iron,x+a*1.43,.009,z,.022,.009);
    }
  }
@@ -35,6 +63,13 @@ export function harbor(root){
       const y=u=>.6-.234*Math.sin(u*Math.PI/6);
       plank(quay,rope,x,(y(k)+y(k+1))*.5,z+(k+.5)*.235,.056,.058,.274).rotation.x=-Math.atan2(y(k+1)-y(k),.235);
     }
+   }
+   const ring=part(quay,new T.TorusGeometry(.309,.082,8,32),0xeb5042,x,.524,14.965,1,1,1);
+   ring.rotation.y=Math.PI/2;
+   for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    part(quay,new T.TorusGeometry(.309,.086,6,5,.46),0xffefcb,x,.524,14.965,1,1,1)
+      .rotation.set(a-.23,Math.PI/2,0);
    }
    const bird=new T.Group(),ink=0x172943,milk=0xfff9e2;
    bird.position.set(-6+s*2.44,.741,16.37);
@@ -88,16 +123,11 @@ export function harbor(root){
        const p=plank(quay,k===2?0xf4dbb4:[0xb0907e,0xba9e8c,0xc5ac93][(i+k)%3],x,.072+k*.149,z,k===2?.44:.36,.141,.464);
        p.rotation.y=-side*end*a;
      }
-     for(let k=0;k<5;k++){
-       const dx=x*1.1+.19*Math.cos(i*17+k),dz=z*1.1+.15*Math.sin(k*12+i);
-       pebble(quay,0x508539,dx,.343,dz,.283,.27,.256);
-       pebble(quay,[0xff5651,0xffbe40,0xf998ad,0xfff3da][(k+i)%4],dx,.636+.05*Math.sin(i+k),dz,.094,.087,.102);
-     }
    }
  }
- batch(quay);root.add(quay);
- return t=>{
+ batch(quay);batch(deck);root.add(quay,deck);
+ return {deck,tick:t=>{
    birds.forEach((b,i)=>{b.rotation.y=Math.PI+(i?1:-1)*.56+.23*Math.sin(t+i);b.rotation.z=.061*Math.cos(t*2+i)});
    fleet.forEach((g,i)=>{g.position.y=-.58+.065*Math.sin(t*1.45+i);g.rotation.z=.044*Math.sin(t+i);g.rotation.x=.048*Math.cos(t*1.25+i)});
- };
+ }};
 }

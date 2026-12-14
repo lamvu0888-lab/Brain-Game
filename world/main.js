@@ -1,3 +1,4 @@
+import {rainlight} from './rain.js';
 import * as T from 'three';
 import {load,persist,saveIssue,levelFor,SAVE_KEY} from '../docs/journal.js';
 import {places,entry,walls,nav,inside} from './nav.mjs';
@@ -16,6 +17,7 @@ import {$,sheet,box,modal,button,text,field,link,notify,icon,choices} from './ui
 const clamp=T.MathUtils.clamp, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const state=load(),p=state.profiles[state.active],w=progress(p),opt=w.settings;
+opt.dusk??=true;
 const dogName=()=>p.pet==='puppy'?p.petName:w.pet;
 let warning=false;
 function save(){
@@ -36,10 +38,11 @@ const ready=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationF
 async function start(){
  const canvas=$('game'),renderer=new T.WebGLRenderer({canvas,antialias:quality!=='low',powerPreference:'high-performance'});
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.045,150);
- const illuminate=lighting(renderer,scene,quality);
+ const illuminate=await lighting(renderer,scene,quality);
  const town=new T.Group();scene.add(town);
  const terrain={root:town,quality,obstacles:walls()};
- const animate=land(terrain),sail=harbor(town);
+ const animate=land(terrain),{deck,tick:sail}=harbor(town);
+ terrain.deck=deck;
  const doors={},buildings={};
  $('loader').textContent='Opening the village shops…';await ready();
  for(const [id,p] of Object.entries(places)){
@@ -50,13 +53,17 @@ async function start(){
    h.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true}});
    town.add(h);
  }
+ const rain=rainlight(renderer,scene,terrain,buildings,quality);
+ document.body.toggleAttribute('data-evening',opt.dusk);
+ const show=button('Show controls',()=>document.body.classList.remove('quiet'),document.body);
+ show.id='restore';
  const villageNav=nav(terrain.obstacles),roomNav=nav([{x:0,z:-1.5,w:4,d:2.4},{x:2.9,z:-1.8,w:.63,d:.63}],inside);
  const marker=new T.Mesh(new T.RingGeometry(.25,.34,40),new T.MeshBasicMaterial({color:0xfff19d,side:T.DoubleSide,depthWrite:false}));
  marker.visible=false;marker.rotation.x=-Math.PI/2;scene.add(marker);
  let garden,decor;
  const pup=puppy(),dog=pup.position;
- pup.userData.action='pet';pup.add(spot(.63));scene.add(pup);dog.set(1.16,0,7.25);
- let hero=explorer(p.outfit),pos=hero.position;pos.set(0,0,7.25);hero.rotation.y=Math.PI;hero.add(spot(.78));scene.add(hero);
+ pup.userData.action='pet';pup.add(spot(.67,0x1c0c2c,.68));scene.add(pup);dog.set(1.16,0,7.25);
+ let hero=explorer(p.outfit),pos=hero.position;pos.set(0,0,7.25);hero.rotation.y=Math.PI;hero.add(spot(.81,0x1b1532,.66));scene.add(hero);
  const ball=new T.Mesh(new T.SphereGeometry(.15,20,12),new T.MeshStandardMaterial({color:0xf45136,roughness:.45}));
  ball.add(new T.Mesh(new T.TorusGeometry(.149,.014,6,22),new T.MeshBasicMaterial({color:0xffeb94})));
  ball.visible=false;scene.add(ball);
@@ -64,7 +71,7 @@ async function start(){
  const food=new T.Mesh(new T.SphereGeometry(.215,20,12),new T.MeshStandardMaterial({color:0xc26837}));food.position.y=.055;food.scale.y=.37;bowl.add(food);scene.add(bowl);bowl.visible=false;
  const badge=new T.Mesh(new T.OctahedronGeometry(.19),new T.MeshStandardMaterial({color:0xffd343,emissive:0xffab1d,emissiveIntensity:.6}));
  scene.add(badge);
- let area='town',mode='explore',interior,npc,activity,yaw=0,tilt=.161,distance=5.1,first=false,forceCam=true;
+ let area='town',mode='explore',interior,npc,activity,yaw=0,tilt=.145,distance=4.15,first=false,forceCam=true;
  let route=[],onArrive,opening,petRoute=[],petDelay=0,petAction='',petUntil=0,t=0,action='',until=0,fetching=null,jumpAt=-5,talking=0,slow=false;
  let context=null,changeId=0;
  const indoors=()=>area!=='town',walk=()=>indoors()?roomNav:villageNav;
@@ -152,7 +159,7 @@ async function start(){
  function enter(id){
    leaveActivity();discardRoom();opening=null;
    area=id;town.visible=false;
-   interior=room(id);scene.add(interior);
+   interior=room(id,opt.dusk);scene.add(interior);
    npc=villager(id);npc.position.set(2.9,0,-1.8);npc.rotation.y=-.6;npc.add(spot(.66));npc.userData.action='play:'+id;
    interior.add(npc);
    if(area==='home'){decor=display(w.build,true);interior.add(decor)}
@@ -327,7 +334,7 @@ async function start(){
     p.name=n.value.trim()||'Explorer';w.pet=pet.value.trim()||'Moss';
     if(p.pet==='puppy')p.petName=w.pet;
     if(p.outfit!==outfit.value){
-     p.outfit=outfit.value;const old=hero;hero=explorer(p.outfit);hero.position.copy(pos);pos=hero.position;hero.rotation.copy(old.rotation);hero.add(spot(.78));hero.visible=!first;scene.add(hero);dispose(old);
+     p.outfit=outfit.value;const old=hero;hero=explorer(p.outfit);hero.position.copy(pos);pos=hero.position;hero.rotation.copy(old.rotation);hero.add(spot(.81,0x1b1532,.66));hero.visible=!first;scene.add(hero);dispose(old);
     }
     const intro=!opt.intro;
     opt.intro=true;audio=opt.audio=voice.value==='on';icon('audio',audio?'audio':'mute');sound.enable(audio);
@@ -359,18 +366,20 @@ async function start(){
   link('Classic parent reports and backups','./classic.html#parents');
  }
  function pause(){
+   document.body.classList.remove('quiet');
    modal('Take a break');
    button('Keep playing',()=>sheet.close(),box,'primary');
    if(mode==='atlas')button('Close map',()=>travel('town'));else if(mode!=='explore')button('Leave activity',()=>{sheet.close();leaveActivity()});
    if(indoors())button('Go outside',()=>{sheet.close();outdoors()});
-   button(opt.dusk?'Sunny morning':'Golden sunset',()=>{opt.dusk=!opt.dusk;save();sheet.close()});
+   button(opt.dusk?'Sunny morning':'After the rain',()=>{opt.dusk=!opt.dusk;document.body.toggleAttribute('data-evening',opt.dusk);interior?.userData.setDusk?.(opt.dusk);save();sheet.close()});
+   if(mode==='explore')button('Hide controls',()=>{sheet.close();document.body.classList.add('quiet')});
    button('Settings & progress',settings);
    button('How to play',()=>{modal('How to play');text('Tap a path to walk. Drag to look around. Pinch to zoom. Tap a shop or use the map. In a lesson, drag things or tap one and then its destination.');text('Keyboard · WASD walks, Shift runs, Space jumps, V changes view, E interacts and M opens the map.');button('Try the festival',quest)});
    if(update)button('Update Brain Quest',()=>{save();update.apply()});
    link('Classic game & parent area','./classic.html');
  }
  $('tips').onclick=profile;$('profile').onclick=profile;$('pet').onclick=petMenu;$('pause').onclick=pause;$('map').onclick=map;$('quest').onclick=quest;
- $('view').onclick=()=>{if(mode==='explore'){first=!first;tilt=first?.083:clamp(tilt,.17,.72);hero.visible=!first;notify(first?'Discovery view · Drag to look around':'Adventure view');forceCam=true}};
+ $('view').onclick=()=>{if(mode==='explore'){first=!first;tilt=first?.018:clamp(tilt,.14,.72);hero.visible=!first;notify(first?'Discovery view · Drag to look around':'Adventure view');forceCam=true}};
  $('build').onclick=()=>build(area==='home');
  $('audio').onclick=()=>{audio=!audio;sound.enable(audio);icon('audio',audio?'audio':'mute');opt.audio=audio;save();if(audio){if(mode==='lesson')activity.repeat?.();else sound.say('Hello, explorer! I am ready to play.')}notify(audio?'Sound on':'Sound off')};
  $('hint').onclick=()=>{
@@ -444,6 +453,7 @@ async function start(){
  function camera(dt){
    const aspect=innerWidth/innerHeight;
    let fov=clamp(51+Math.max(0,1.35-aspect)*20,50,72);
+   if(!indoors()&&mode==='explore')fov=clamp(64+Math.max(0,1.15-aspect)*22,62,83);
    if(mode==='atlas'){
      const d=Math.max(53,40/aspect);
      at.set(0,0,3.3);eye.set(0,d*.79,3.3+d*.613);fov=47;cam.far=Math.max(150,d+65);
@@ -462,11 +472,11 @@ async function start(){
      }
      at.z+=home?.36:.66;
    }else if(first){
-     hero.visible=false;fov+=9;eye.copy(pos);eye.y=1.44;
+     hero.visible=false;fov+=indoors()?9:3;eye.copy(pos);eye.y=1.44;
      at.copy(eye).sub(V(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)));
    }else{
      const s=Math.sin(yaw),c=Math.cos(yaw);
-     let d=Math.min(distance,indoors()?3.8:8);
+     let d=Math.min(distance*(aspect<.62&&!indoors()?1.2:1),indoors()?3.8:8);
      const wallsList=indoors()?[{x:-5,z:0,w:2.3,d:10},{x:5,z:0,w:2.3,d:10},{x:0,z:-5,w:10,d:2.8}]:terrain.obstacles;
      for(let n=.4;n<d;n+=.14){
        const x=pos.x+s*n,z=pos.z+c*n;
@@ -476,7 +486,7 @@ async function start(){
      hero.visible=d>1.65;
      const vertical=Math.max(0,tilt);
      eye.set(pos.x+d*s*Math.cos(vertical),1.55+d*Math.sin(vertical),pos.z+d*c*Math.cos(vertical));
-     at.set(pos.x-1.7*s,1.3-tilt*1.25,pos.z-1.7*c);
+     at.set(pos.x-1.7*s,(indoors()?1.3:1.99)-tilt*1.25,pos.z-1.7*c);
    }
    const k=forceCam||p.reducedMotion||first?1:1-Math.exp(-16*dt);
    gaze.lerp(at,k);cam.position.lerp(eye,k);cam.lookAt(gaze);
@@ -525,7 +535,7 @@ async function start(){
     badge.visible=!indoors()&&!!id;
     if(badge.visible){const v=id==='build'?{x:-12,z:9.5}:entry(places[id],1.05);badge.position.set(v.x,2.35+.13*Math.sin(3*t),v.z);badge.rotation.y=t*2}
    }else{activity?.tick?.(t,dt);activity?.update?.(dt);sound.update(pos,false)}
-   camera(dt);if(!indoors()&&!p.reducedMotion){animate(t,dt);sail(t)}illuminate(cam,t,indoors(),opt.dusk);if(mode==='atlas')scene.fog.density=.003;
+   camera(dt);if(!indoors()&&!p.reducedMotion){animate(t,dt);sail(t)}illuminate(cam,p.reducedMotion?0:t,indoors(),opt.dusk,mode==='atlas'||mode==='build');
  }
  let scale=1,frames=0,total=0,rendered=0,serial=0,last=performance.now(),lock=null;
  const gl=renderer.getContext();
@@ -550,6 +560,7 @@ async function start(){
        total=frames=0;
      }
    }
+   rain(cam,opt.dusk,mode,indoors(),now,p.reducedMotion?0:t);
    renderer.render(scene,cam);serial++;rendered=now;lock=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
  }
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;

@@ -1,10 +1,18 @@
-# Brain Quest 7.1 · Sunbeam Village
+# Brain Quest 7.2 · Sunbeam Village
 
 **Web release · December 14, 2026**
 
 [Play Sunbeam Village](https://lamvu0888-lab.github.io/Brain-Game/) · [Classic game](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent area](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
 The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
+
+## After the rain · 7.2
+
+The 3D town now starts at twilight unless a profile has a saved lighting preference. Use **Pause → Sunny morning** to switch back, or **Pause → After the rain** to restore dusk. The camera button switches between walking behind the explorer and looking through their eyes. **Pause → Hide controls** keeps tap-to-walk and drag-to-look available, with a small **Show controls** button. The 2D game and the native package have not changed.
+
+The sky, foliage, shopfronts, six rooms, pier, explorer, puppy and villagers have new materials and details. The twilight panorama is a baked view of volumetric clouds from our earlier After the Rain scene. Rebuild the optional sky asset with `node tools/bake-horizon.mjs` after installing Chromium via Playwright. The released WebP is already bundled for offline use. Indoor windows use illustrated views matching morning or evening.
+
+`world/rain.js` bakes paths, moisture and pools of lamplight when the village loads. The higher quality levels use a second camera to reflect the scene on damp surfaces. A shared plane approximates the height of both pavement and water. The reflections update less often while standing still. Low uses simulated highlights and no second camera. Buildings cast cached shadows and the moving characters use soft contact shadows. This is a stylized real-time renderer. It does not trace paths or simulate rainfall. The existing 7.1 world layout and journal stay in place. To roll back the lighting update, revert its Git commit and publish the 7.1 tree at 4263155.
 
 ## Harbor update · 7.1
 
@@ -66,7 +74,7 @@ python tools/verify-lessons7.py
 MOBILE=1 python tools/verify-lessons7.py
 ```
 
-GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 344 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
+GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 345 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
 
 For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [5e62083](https://github.com/lamvu0888-lab/Brain-Game/commit/5e62083213ebe269c995272c36bfd0b9840d3b7c). There is no need to force-push or clear saved data.
 
@@ -74,11 +82,15 @@ For immediate fallback, open `classic.html`. For a full deployment rollback, rev
 
 - `world/main.js` connects the shared journal to the renderer, follow and discovery cameras, festival, doors, puppy and scene lifecycle. `controls.js` and `nav.mjs` implement pointer gestures, ray picking, obstacle checks and grid-based A* with line-of-sight smoothing.
 - `actors.js` builds the original explorer, shopkeepers and puppy with animated articulated joints. `houses.js`, `rooms.js` and `land.js` construct the architecture, props, fountain and vegetation. Textures, signs and contact shading are drawn in code. The new models are procedural and require no downloaded GLBs.
-- `render.js` uses Three.js r180 under the MIT license included in the bundle. The renderer uses a generated half-float HDR sky probe, prefiltered image lighting, hemisphere fill, sunlight, cached shadow maps, soft contact shadows, atmospheric fog, a moving sky and ACES tone mapping. This is an approximation of bounced light. The water is animated geometry without a live reflected scene.
+- `render.js` uses Three.js r180 under the MIT license included in the bundle. The renderer uses a generated half-float HDR sky probe, prefiltered image lighting, hemisphere fill, sunlight, cached shadow maps, soft contact shadows, atmospheric fog, a moving sky and ACES tone mapping. This is an approximation of bounced light. The street mirror and harbor use a shared lower-resolution second view. Low quality uses an approximation.
 - `build.js` uses instanced models and grid occupancy checks. `rules.mjs`, `lessons.js` and `gameplay.mjs` separate calculations and story content from object interaction, answer records and rewards. Normal builds require only the pinned development packages. Runtime assets are local.
 - `sound.js` reuses the game’s bundled music and effects with Web Audio, distance-based fountain audio, ambient sound and narration ducking. It uses available local English voices and a fallback bank of six story pages and five questions. Dynamic dialogue may be text-only without a local English voice. Run `node tools/audio7.mjs --check` to verify clips. To regenerate them, install FFmpeg with Flite, the SLT voice and libmp3lame, run `node tools/audio7.mjs`, then rebuild offline. [Existing asset credits](ASSETS.md).
 
 ## Verification and performance report
+
+For 7.2, 88 Node tests passed and the offline manifest matched. Desktop Chromium tested the two lighting choices, hiding and showing controls, movement, the puppy, a bakery order, offline reload with the sky cached, the Classic fallback and saved profile values. Emulated Chromium touch at 390 × 844 completed all five lessons and persisted 40 stars. A WebKit 26 walkthrough at 932 × 446 with simulated touch covered movement and both cameras, daylight, dusk, the map, all six buildings, the park and the library story. Portrait WebKit testing on an intermediate 7.2 build also switched through the three graphics levels.
+
+The minified engine and game bundle is 712,571 bytes. The sky asset adds 217,254 bytes. On software rendering the automatic scaler reached 55% resolution and frames could take seconds during simultaneous browser captures. This setup does not measure physical mobile performance. Use Low on slower devices. A 30–60 FPS rate on an iPhone or iPad has not been verified.
 
 For 7.1, 88 Node tests passed. A Chromium run with emulated touch at 390 × 844 completed all five tabletop lessons, confirmed routes to six doors and saved 40 stars on a fresh profile. The preview uses a stylized island with simplified terrain and foliage. No physical device measurements were made.
 
