@@ -53,9 +53,13 @@ test('soccer: keeper blocks a central shot, teammates pass and finish a hat tric
  game.tap(new Vector3(0,0,-4.5),'playfield:goal');step(2.7);
  assert.equal(game.score,0);
  assert.equal(game.phase,'carry');
+ press('Pass');step(4);assert.equal(game.phase,'assist');
+ press('Pass');step(2);assert.equal(game.phase,'carry');
  for(let i=0;i<3;i++){
   if(i===1)press('Pass');else hit('kid:0');
   step(1.1);
+  assert.equal(game.phase,'assist');
+  step(6); // A reader may need a few seconds to choose what to do next.
   assert.equal(game.phase,'assist');
   if(i===0)press('Kick');else hit('goal');
   step(3.2);

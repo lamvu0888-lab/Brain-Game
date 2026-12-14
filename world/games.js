@@ -457,8 +457,9 @@ export function playGame({id,hero,pup,species='puppy',friend,display,play,say,wi
     if(!moving)look(hero,glove,dt);
     carry();
    }else if(phase==='assist'){
+    // Keep the teammate in possession while the child chooses. The Kick
+    // and Pass buttons must stay actionable even after a long pause.
     carry();
-    if(elapsed>1.32)kick('return');
    }else if(phase==='windup'){
     carry();
     if(clock>=launch){play('fetch');change('flight')}
