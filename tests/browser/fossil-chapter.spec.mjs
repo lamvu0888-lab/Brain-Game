@@ -1,3 +1,5 @@
+import {listenForTakes,expectTake} from './voice-observer.mjs';
+import {museumRecordings} from '../../docs/fossil-chapter-data.mjs';
 import {test,expect} from '@playwright/test';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -75,30 +77,20 @@ test('weekly museum opens a permanent chapter that resumes offline from the Stor
 test('museum speaks bundled narration with device speech disabled, and offers captions and pause/replay',async({page})=>{
  await page.addInitScript(()=>{
    Object.defineProperty(window,'speechSynthesis',{configurable:true,value:undefined});
-   window.museumAudio={plays:[],paused:[]};
-   const nativePlay=HTMLMediaElement.prototype.play,nativePause=HTMLMediaElement.prototype.pause;
-   HTMLMediaElement.prototype.play=function(){
-      const name=this.src.split('/').at(-1);
-      const result=nativePlay.call(this);
-      if(name?.startsWith('fossil-'))result?.then(()=>window.museumAudio.plays.push(name),()=>{});
-      return result;
-   };
-   HTMLMediaElement.prototype.pause=function(){
-      if(this.src.includes('/fossil-'))window.museumAudio.paused.push(this.src.split('/').at(-1));
-      return nativePause.call(this);
-   };
  });
+ await listenForTakes(page);
+ const script=id=>Object.keys(museumRecordings).find(k=>museumRecordings[k]===id);
  await returningExplorer(page,{voice:true,sfx:false,music:false,audio5:{auto:false}});
  await page.goto('./classic.html');await chapter(page);
  await pick(page,'Listen');
- await expect.poll(()=>page.evaluate(()=>window.museumAudio.plays)).toContain('fossil-intro.mp3');
+ await expectTake(page,script('fossil-intro'));
  await pick(page,'Pause narration');
  await expect(page.getByRole('button',{name:'Resume narration',exact:true})).toBeVisible();
  await pick(page,'Replay');
- await expect.poll(()=>page.evaluate(()=>window.museumAudio.plays.length)).toBeGreaterThanOrEqual(2);
+ await expectTake(page,script('fossil-intro'),2);
  await page.getByRole('button',{name:/The fossil drawer/}).click();
  await pick(page,'Teach me');
  await expect(page.getByText('Fossils can preserve remains of living things, or traces they left behind.',{exact:false})).toBeVisible();
  await pick(page,'Listen');
- await expect.poll(()=>page.evaluate(()=>window.museumAudio.plays)).toContain('fossil-traces.mp3');
+ await expectTake(page,script('fossil-traces'));
 });

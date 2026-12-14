@@ -1,20 +1,24 @@
+import {listenForTakes,expectTake} from './voice-observer.mjs';
+import {recordings} from '../../docs/audio-bank5.js';
 import {test,expect} from '@playwright/test';
 import {returningExplorer,openSolo} from './helpers.mjs';
 
 test('offline voice bank starts a real chapter and the correct generated math recording with no device voices',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{cancel(){},getVoices:()=>[]}}));
+ await listenForTakes(page);
  await returningExplorer(page,{stars:81});
  await page.goto('./classic.html');
  await page.locator('[data-enable-sound]').click();
  await openSolo(page,'cookie');
- await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('math-phrases.mp3')))).toBe(true);
+ await expectTake(page,'math:Bake for');
  await page.locator('[data-back]').click();
  await page.locator('[data-books]').click();await page.locator('[data-title="birthdaybook"]').click();await page.locator('[data-film=begin]').click();
- await expect.poll(()=>page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('birthdaybook-1.mp3')))).toBe(true);
+ await expectTake(page,Object.keys(recordings).find(k=>recordings[k]==='birthdaybook-1'));
  await page.locator('[data-nav=parents]').click();await page.locator('#cq-answer').fill('54');await page.locator('[data-gate] button').click();
  await page.getByText('Sound and motion',{exact:true}).click();
  await page.locator('[data-audio-test="voice"]').click();
- await expect(page.locator('.sound-diagnostics')).toContainText('voice-test');
+ await expectTake(page,'Welcome to Adventure Island. Can you hear me?');
+ await expect(page.locator('.sound-diagnostics')).toContainText('village.mp3');
  await page.locator('[data-audio-test="music"]').click();await expect(page.locator('.sound-diagnostics')).toContainText(/music-(sunny-harbor|bakery-bounce|lantern-library|meadow-parade)/);
  await page.locator('[data-audio-test="effects"]').click();await expect(page.locator('.sound-diagnostics')).toContainText('success');
  await expect(page.locator('.stars b')).toHaveText('81');
