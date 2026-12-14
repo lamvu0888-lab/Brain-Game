@@ -368,6 +368,11 @@ function person(role,outfit){
     ring(elbow,cream,0,-.096,0,.055,.021);
     ball(elbow,skin,0,-.16,0,.061,.077,.065);
     ball(elbow,skin,-s*.032,-.143,.047,.033,.045,.035);
+    // World-space socket for the fishing rod. Keep the parent reference
+    // non-enumerable so serializing userData never follows a circular graph.
+    if(role==='explorer'&&s===1){
+      Object.defineProperty(root.userData,'hand',{value:joint(elbow,0,-.16,0,'grip')});
+    }
     arms.push({a,elbow,s});
     const leg=joint(hip,s*.103,0,0,'thigh');
     form(leg,0x38495e,[[-.177,.079,.085],[-.105,.092,.093],[-.012,.089,.089],[.04,.062,.068]],12);
@@ -389,35 +394,90 @@ function person(role,outfit){
   let phase=0,stride=0,lean=0,armsUp=0,reach=0;
   const offset=role.length*.39;
   return finish(root,(t,dt,speed=0,action='idle')=>{
-    const now=t+offset,k=1-Math.exp(-14*dt),happy=action==='happy',up=action==='jump',sit=action==='sit',pet=action==='pet'||action==='brush',build=action==='build',run=action==='run'||speed>2.45;
+    // Initial placement and dismount call tick with dt=0 to settle the pose.
+    const now=t+offset,k=dt===0?1:1-Math.exp(-14*dt),happy=action==='happy',up=action==='jump',pet=action==='pet'||action==='brush',build=action==='build',run=action==='run'||speed>2.45;
+    const ride=action==='ride'||action==='swing',slide=action==='slide',sit=ride||slide||action==='sit';
+    const climb=action==='climb',fish=action==='fish',sail=action==='sail';
+    const activity=sit||climb||fish||sail;
     const full=speed>.08?min(1,speed/1.5):action==='walk'||run?1:0;
     phase+=dt*(5.4+min(4,speed)*1.7);
     stride+=k*(full-stride);
     lean+=k*((pet?.59:build?.22:run?.15:0)-lean);
     armsUp+=k*((happy?2.43:up?1.12:0)-armsUp);
     reach+=k*((pet?.62:action==='carry'?.91:action==='open'?1.31:build?.96+.46*sin(t*8):0)-reach);
-    const swing=sin(phase)*stride,air=happy?.093*abs(sin(now*6)):up?.27*abs(sin(t*4)):0;
-    hip.position.y=.465+air+.009*stride-(sit?.25:pet?.04:0);
+    // Do not blend a running stride through the seat or an active handhold.
+    if(activity)stride=lean=armsUp=reach=0;
+    // Jump height belongs to the navigation arc. Tuck the knees here
+    // without adding a second time-dependent lift to the hips.
+    const swing=sin(phase)*stride,air=happy?.093*abs(sin(now*6)):0;
+    const step=sin(t*7.7),pump=sin(t*3.2),breath=sin(t*2.2);
+    // Seat surface is at root Y=0. The caller moves the entire rider with
+    // the seat or chute, so joint animation never writes root transforms.
+    hip.position.y=sit?.09:.465+air+.009*stride-(pet?.04:0);
     hip.rotation.y=.095*swing;
     torso.rotation.set(lean+.02*sin(now*3.1),-.195*swing,-.061*swing+.015*sin(now*2.8));
     if(pennant)pennant.rotation.set(.12+.058*sin(now*3.5)+stride*(.383+.08*cos(phase)),.08*sin(now*4),-.061-.052*cos(now*2));
     head.rotation.set(-lean*.55-.05+.043*sin(now*2.12)+.014*stride*sin(phase*2),.187*sin(now*1.42)*(1-stride)+.077*swing,.045*sin(now*1.89)+swing*.057);
-    look(now,action==='talk'||happy);
+    if(ride){
+      torso.rotation.set(-.024*pump,0,0);
+      head.rotation.x=-.13+.063*pump;
+    }else if(slide){
+      torso.rotation.set(-.13+.048*breath,.048*step,.025*pump);
+      head.rotation.x=.092;
+    }else if(climb){
+      torso.rotation.set(.031,.092*step,.024*step);
+      head.rotation.set(-.18,.035*step,.012*step);
+    }else if(fish||sail){
+      torso.rotation.set(.016*breath,0,0);
+      if(fish)head.rotation.set(.217+.025*breath,.107+.075*breath,.036*pump);
+    }
+    look(now,action==='talk'||happy||slide);
     for(let {leg,knee,boot,s} of legs){
       const lift=max(0,cos(phase)*s)*stride;
       const flex=lift*(run?1.02:.71)+.08*stride;
-      leg.rotation.x=sit?-1.45:up?-.62:-s*swing*(run?.68:.49)-flex*.51;
-      knee.rotation.x=sit?1.46:up?.97:flex;
+      const kneeLift=(s*step+1)*.5;
+      if(climb){
+        leg.rotation.x=-.26-1.22*kneeLift;
+        knee.rotation.x=.22+1.36*kneeLift;
+      }else if(slide){
+        leg.rotation.x=-1.76+s*.038*pump;
+        knee.rotation.x=.21+.024*step;
+      }else if(sit){
+        leg.rotation.x=-1.58;
+        knee.rotation.x=ride?1.01+.462*pump:1.48;
+      }else{
+        leg.rotation.x=up?-.62:-s*swing*(run?.68:.49)-flex*.51;
+        knee.rotation.x=up?.97:flex;
+      }
       // While the foot is planted compensate for the shortened vertical reach
       // of the swung leg. During the recovery phase release the ankle.
       const shortening=.172*(1-cos(leg.rotation.x))+.168*(1-cos(leg.rotation.x+knee.rotation.x));
       leg.position.y=(!sit&&!up?-stride*(.009+shortening)*(1-lift):0);
-      boot.rotation.x=-(knee.rotation.x+leg.rotation.x)*.71;
+      boot.rotation.x=slide?-.072:-(knee.rotation.x+leg.rotation.x)*.71;
     }
     for(let {a,elbow,s} of arms){
       a.rotation.set(s*swing*(run?.82:.57)-reach*(action==='open'&&s<0?.15:1),0,s*(.154+.037*sin(now*3)+armsUp+(happy?.09*sin(t*11):0)));
       elbow.rotation.x=-(.12+(run?.67:.12)*stride+(action==='carry'?.9:0)+(pet?.36+.34*sin(now*9):0));
       elbow.rotation.z=s*(action==='carry'?-.48:-.07);
+      if(ride){
+        a.rotation.set(.265,0,2.43*s);
+        elbow.rotation.set(.54,0,.64*s);
+      }else if(slide){
+        a.rotation.set(-.21,0,s*(2.14+.11*step));
+        elbow.rotation.set(-.17,0,s*(.51+.16*pump));
+      }else if(climb){
+        a.rotation.set(-1.47+.57*s*step,0,s*.032);
+        elbow.rotation.set(-.39,0,0);
+      }else if(sit){
+        a.rotation.set(-.56,0,-s*.12);
+        elbow.rotation.set(-.58,0,-s*.17);
+      }else if(fish||sail){
+        // Lead hand holds steady while the free hand reels or waves.
+        const wave=sail&&s<0?max(0,sin(t*1.27))**2:0;
+        const reel=fish&&s<0,turn=reel?.18*sin(t*6):0;
+        a.rotation.set((-1.21+.026*breath+turn)*(1-wave),-s*(reel?.68+.08*cos(t*6):.04),s*2.17*wave);
+        elbow.rotation.set(-.827*(1-wave),0,s*wave*(.59+.54*sin(13*t)));
+      }
     }
   });
 }
@@ -523,7 +583,7 @@ export function puppy(){
   return finish(root,(t,dt,speed=0,action='idle')=>{
     const happy=action==='happy'||action==='pet'||action==='brush';
     const run=action==='run'||speed>2.5,sit=action==='sit',eat=action==='eat';
-    const k=1-Math.exp(-12*dt);
+    const k=dt===0?1:1-Math.exp(-12*dt);
     pacing+=k*((speed>.05?min(1,speed/1.2):action==='walk'||run?1:0)-pacing);
     seated+=k*((sit?1:0)-seated);
     lower+=k*((eat?1:0)-lower);
@@ -552,7 +612,9 @@ export function puppy(){
       const lift=pacing*max(0,cos(phase)*sign);
       leg.rotation.x=-sign*wave*(run?.774:.495)-lift*.386+seated*(fore?.35:-1.14);
       paw.rotation.x=lift*.654+(fore?0:1.62*seated);
-      leg.position.y=.012+(fore?0:.055*seated)+lift*.057-(1-lift)*.037*abs(wave);
+      // Counter the pitch of the haunches. Both front and back paws stay
+      // on the deck instead of dipping through it when the puppy sits.
+      leg.position.y=.012+seated*(fore?.021:.049)+lift*.057-(1-lift)*.037*abs(wave);
     }
   });
 }

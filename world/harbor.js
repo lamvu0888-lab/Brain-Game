@@ -94,8 +94,8 @@ export function harbor(root){
    }
  }
  for(let j=0;j<3;j++){
-  const g=new T.Group();g.position.set([3,-14,12][j],-.58,[19,17,24][j]);g.rotation.y=[.53,-.75,-.65][j];root.add(g);
-  g.scale.setScalar(j===2?1.3:.94);
+  const g=new T.Group();g.position.set([4.8,-14,13.5][j],-.58,[29.65,17,24.85][j]);g.rotation.y=[.08,-.75,-.65][j];root.add(g);
+  g.scale.setScalar(j===2?1.08:.94);
   pebble(g,0x773922,0,0,0,2,.54,.823);
   pebble(g,[0xb8412b,0x236ea1,0x279477][j],0,.16,0,1.98,.405,.826);
   pebble(g,trim,0,.33,0,2.03,.245,.851);

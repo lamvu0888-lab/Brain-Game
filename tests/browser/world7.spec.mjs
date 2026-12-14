@@ -48,8 +48,25 @@ test('walk with puppy, follow the festival, drag ingredients, resume offline and
   await expect(page.locator('#title')).toHaveText('Festival bakery',{timeout:18000});
   await context.setOffline(true);
   await page.reload();await ready();
+  // Observe real sound playback while offline, including the actual offsets
+  // sent to Web Audio. A cached MP3 alone doesn't prove the game plays it.
+  await page.evaluate(()=>{
+    const original=AudioBufferSourceNode.prototype.start;
+    window.played=[];
+    AudioBufferSourceNode.prototype.start=function(...args){
+      const result=original.apply(this,args);
+      if(args.length===3)window.played.push(args.slice(1));
+      return result;
+    };
+  });
+  await click('Sound');
+  await page.waitForFunction(()=>window.played.length>0);
+  const [offset,length]=await page.evaluate(()=>window.played[0]);
+  expect(offset).toBeGreaterThan(0);expect(length).toBeGreaterThan(1);
   await click('Village map');await click('Sunrise bakery');await click('Share the cookies');
   await expect(page.locator('#title')).toHaveText('Festival bakery');
+  await page.waitForFunction(()=>window.played.length>=2);
+  await click('Sound');
   await click('Pause');await page.getByRole('link',{name:/Classic game/}).click();
   await expect(page.locator('#enter-world')).toBeVisible({timeout:18000});
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('bq-web-v4')).profiles[0]);

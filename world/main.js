@@ -1,3 +1,6 @@
+import {boating} from './boating.js';
+import {fishing,species} from './fishing.js';
+import {parkRide} from './park.js';
 import {rainlight} from './rain.js';
 import * as T from 'three';
 import {load,persist,saveIssue,levelFor,SAVE_KEY} from '../docs/journal.js';
@@ -77,7 +80,7 @@ async function start(){
  const indoors=()=>area!=='town',walk=()=>indoors()?roomNav:villageNav;
  function reward(id,summary){
    const stars=award(p,id);save();status();sound.play('success');action='happy';until=t+2;
-   if(id==='build'){notify(stars?'Garden built!  +5 stars'+(w.ribbon?' · Festival complete!':''):'Design saved');return}
+   if(id==='build'){if(stars)sound.say('You did it! Let’s try another adventure.');notify(stars?'Garden built!  +5 stars'+(w.ribbon?' · Festival complete!':''):'Design saved');return}
    modal(stars?'You earned '+stars+' stars!':'Well done!');
    text(summary);if(w.ribbon)text('The festival is ready! Your puppy earned a golden festival tag.');
    button('Continue exploring',()=>{sheet.close();leaveActivity();outdoors()},box,'primary');
@@ -85,6 +88,7 @@ async function start(){
  }
  sheet.addEventListener('close',()=>{
     if(mode==='lesson'&&w.lessons[area]?.done)leaveActivity();
+    if(mode==='fish')sound.quiet();
    });
  function status(){
    $('name').textContent=p.name;$('stars').textContent=p.stars;
@@ -130,7 +134,13 @@ async function start(){
    scene.add(ball);ball.visible=bowl.visible=false;
  }
  function setMode(m){
-   mode=m;document.body.className=m;forceCam=true;
+   mode=m;input.reset();pad.hidden=!outside();jumpAt=-5;
+   if(!outside()){
+     pos.y=0;
+     const decal=shadowOf(hero);
+     if(decal)decal.position.y=.028;
+   }
+   document.body.className=m;forceCam=true;
    if(m!=='explore'&&opening){const door=doors[opening.id];if(door)door.rotation.y=0;opening=null}
    $('lesson').hidden=m!=='lesson';$('bar').hidden=m!=='build';
    hero.visible=m==='explore'&&!first;pup.visible=m==='explore';
@@ -140,6 +150,7 @@ async function start(){
    renderer.shadowMap.needsUpdate=true;
  }
  function leaveActivity(){
+   if(outside()){dismount();return}
    if(!activity)return;
    activity.root.removeFromParent();activity.dispose?.();activity=null;
    sound.quiet();setMode('explore');rebuild();contextUI();
@@ -179,11 +190,12 @@ async function start(){
    if(sheet.open)sheet.close();
    leaveActivity();if(!home)outdoors();
    setMode('build');garden.visible=false;if(decor)decor.visible=false;
-   activity=construction({state:w.build,home,save,sound:sound.play,notify,
+   activity=construction({state:w.build,home,reduced:p.reducedMotion,save,sound:sound.play,notify,
     buttons:items=>choices('bar',items),exit:leaveActivity,
     complete:()=>{if(!home)reward('build');else notify('Room design saved.')}});
    scene.add(activity.root);
-   notify('Pick a piece, then tap a tile. Drag a piece to move it.',3200);
+   notify(home?'Pick a piece, then tap a tile.':'Try Blocks to build a tower!',3000);
+   if(!home)sound.say(buildHint);
  }
  function begin(){
    if(area==='home'){build(true);return}
@@ -203,9 +215,131 @@ async function start(){
     }});
    activity.root.position.set(0,.91,-1.5);scene.add(activity.root);
  }
+ // Park equipment and the boat borrow the explorer, camera and HUD. Each
+ // dismount puts both characters on a navigable patch before resuming input.
+ const dock=boating(town);
+ const stations={
+   boat:[dock.spot,'Ride boat'],
+   slide:[{x:10.36,z:7.5},'Ride slide'],
+   swing:[{x:10.01,z:10.08},'Ride swing'],
+   'bench:left':[{x:-5.82,z:2.88},'Sit together'],
+   'bench:right':[{x:5.82,z:2.88},'Sit together']
+ };
+ const boardHint='All aboard! Steer with the stick, or tap the water.';
+ const parkHint='Tap the slide or swing to ride it.';
+ const buildHint='Choose a block, then tap a square. Tap the same spot to build higher.';
+ const outside=()=>['boat','fish','ride'].includes(mode);
+ let ride=null,kind='',angling=null,orbit=0,playHint='',lastWave=0;
+ const pad=$('playpad'),actions=$('playactions');
+ function prompt(hint,buttons){
+   playHint=hint;$('playtext').textContent=hint;actions.replaceChildren();
+   for(const [name,fn,primary] of buttons)if(name)button(name,fn,actions,primary?'primary':'');
+ }
+ function shadowOf(actor){return actor.children.find(o=>o.isMesh&&o.material.transparent&&o.geometry.type==='PlaneGeometry')}
+ function shadows(on){
+   for(const actor of [hero,pup]){
+    const decal=shadowOf(actor);
+    if(decal)decal.visible=on;
+   }
+ }
+ function dismount(){
+   if(!outside())return;
+   angling?.dispose();angling=null;
+   if(ride){
+    ride.finish();ride=null;
+    yaw=kind==='swing'?Math.PI:kind==='slide'?-1.3:kind.endsWith('left')?-.45:.45;
+   }else{dock.finish();yaw=Math.PI}
+   if(first)yaw+=Math.PI;
+   tilt=first?.04:.22;kind='';shadows(true);sound.quiet();jumpAt=-5;
+   setMode('explore');contextUI();
+ }
+ function sailUI(){
+   sound.quiet();angling?.dispose();angling=null;
+   setMode('boat');hero.visible=pup.visible=true;
+   orbit=0;dock.tick(0,t);
+   prompt('Steer or tap the water.',[['Fish',fish,true],['Dock',dismount]]);
+ }
+ function fieldGuide(){
+   modal('My fish journal');
+   const counts=w.fish||{};
+   for(const s of species){
+    const line=s.name+'. '+s.cm+' centimeters. '+s.fact;
+    button(s.name+' · '+s.cm+' cm · '+(counts[s.name]||0)+' spotted',()=>{
+      if(!audio)enableSound(true);
+      sound.say(line);
+    });
+    text(s.fact);
+   }
+   text('Tap a fish name to hear its fact.');
+   button('Back to fishing',()=>sheet.close(),box,'primary');
+ }
+ function fish(){
+   setMode('fish');hero.visible=pup.visible=true;dock.tick(0,t,0,0,0,true);
+   angling=fishing({scene,boat:dock,hero,play:sound.play,say:sound.say,reduced:p.reducedMotion,
+     start:species.reduce((n,s)=>n+(w.fish?.[s.name]||0),0),
+     record(i){
+      const entry=species[i].name;w.fish??={};w.fish[entry]=(w.fish[entry]||0)+1;save();
+     },
+     display(text,label,fn){prompt(text,[[label,()=>fn(),true],['Journal',fieldGuide],['Sail',sailUI],['Dock',dismount]])}
+   });
+ }
+ function board(what){
+   if(indoors()||mode!=='explore'||opening)return;
+   jumpAt=-5;kind=what;
+   action='';until=0;$('notice').hidden=true;
+   if(what==='boat'){
+    dock.board(hero,pup,p.reducedMotion);shadows(false);sailUI();
+    sound.play('splash');sound.say(boardHint);
+   }else{
+    setMode('ride');hero.visible=pup.visible=true;
+    ride=parkRide(terrain,what,hero,pup,{reduced:p.reducedMotion,play:sound.play});
+    if(ride.push){
+     prompt('Tap to swing higher!',[['Push',()=>{ride.push();sound.play('swoosh')},true],['Hop off',dismount]]);
+     sound.say(playHint);
+    }else if(what==='slide'){
+     prompt('Up the ladder and down we go!',[['Hop off',dismount]]);
+    }else prompt('A little rest with '+dogName()+'.',[['Stand up',dismount,true]]);
+   }
+ }
+ function visitRide(id){
+   const [goal]=stations[id];
+   if(dist(pos,goal)<1.32||id==='slide'&&dist(pos,{x:5.04,z:7.5})<1.85)return board(id);
+   moveTo(goal,()=>{if(dist(pos,goal)<1.12)board(id);else notify('Try a closer spot.')});
+ }
+ function playTick(dt){
+   if(ride){
+    const prev=ride.phase;ride.tick(dt,t);
+    if(prev!=='slide'&&ride.phase==='slide'){sound.play('swoosh');sound.say('Whee! Here we go!')}
+    if(ride.done)dismount();
+   }else{
+    const [x,z,r]=input.read();
+    dock.tick(dt,t,x,z,r,!!angling);
+    if(!angling&&dock.speed>.24&&t-lastWave>1.9){lastWave=t;sound.play('wake')}
+    angling?.tick(dt,t);
+   }
+   sound.update(pos,false);
+ }
+ function jump(){
+   if(t-jumpAt>.69&&mode==='explore'&&!opening){
+     jumpAt=t;sound.play('jump');$('tips').hidden=true;
+   }
+ }
+ function nearby(){
+   if(dist(pos,{x:5.04,z:7.5})<1.85)return actionButton('Ride slide',()=>visitRide('slide'));
+   for(const [id,[goal,label]] of Object.entries(stations)){
+     if(dist(pos,goal)<(id==='boat'?2.85:1.94))return actionButton(label,()=>visitRide(id));
+   }
+   if(dist(pos,{x:4,z:10.2})<1.7)return actionButton('Play at park',parkMenu);
+   return false;
+ }
+ function parkMenu(){
+   modal('Play park');
+   for(const id of ['slide','swing','bench:right'])button(stations[id][1],()=>{sheet.close();visitRide(id)});
+ }
+
  function actionButton(label,fn){
    if($('context').textContent!==label)$('context').textContent=label;
-   $('context').hidden=false;$('tips').hidden=true;context=fn;
+   $('context').hidden=false;$('tips').hidden=true;context=fn;return true;
  }
  function contextUI(){
    if(mode!=='explore')return;
@@ -213,6 +347,7 @@ async function start(){
      if(pos.z>3.95)return actionButton('Go outside',outdoors);
      return actionButton(names[area],begin);
    }
+   if(nearby())return;
    for(const [id,s] of Object.entries(places)){
     if(dist(pos,entry(s))<2.33)return actionButton('Enter '+s.name,()=>approach(id));
    }
@@ -243,7 +378,7 @@ async function start(){
       const dst=V(pos.x-d*Math.sin(a),.15,pos.z-d*Math.cos(a));
       if(!space.clear(pos,dst))continue;
       fetching={dst,start:t,from:V(pos.x,1.16,pos.z),phase:0};ball.visible=true;
-      ball.position.copy(fetching.from);sound.play('fetch');action='carry';until=t+.3;
+      ball.position.copy(fetching.from);sound.play('fetch');sound.play('bark');action='carry';until=t+.3;
       petRoute=space.path(dog,dst);notify('Fetch, '+dogName()+'!');return;
     }
    }
@@ -288,6 +423,7 @@ async function start(){
    if(opening){const door=doors[opening.id];if(door)door.rotation.y=0;opening=null}
    if(places[id])enter(id);
    else if(id==='build')build();
+   else if(id==='boat'){outdoors();board('boat')}
    else {outdoors();resetPets();stop();const park=id==='park';
     pos.set(park?4:0,0,park?10.2:7.25);dog.copy(pos);if(park)dog.z+=1.05;else dog.x+=1.05;
     yaw=park?-1.46:0;tilt=park?.28:.161;forceCam=true;hero.rotation.y=pup.rotation.y=Math.PI+yaw}
@@ -299,6 +435,7 @@ async function start(){
    pins.push([b,x,y,z]);
  }
  for(const [id,p] of Object.entries(places))pin(id,p.name,p.x,2.1,p.z);
+ pin('boat','Boats & fishing',4,0,16.5);
  pin('park','Play park',9,1.2,9);
  pin('town','Town square',0,0,1.85);
  pin('build','My land',-12,0,9);
@@ -309,6 +446,7 @@ async function start(){
    modal('Village places');
    button('Town square',()=>travel('town'));
    for(const [id,p] of Object.entries(places))button(p.name,()=>travel(id));
+   button('Boats & fishing',()=>travel('boat'));
    button('Play park',()=>travel('park'));
    button('My land',()=>travel('build'));
    link('Classic village & all activities','./classic.html');
@@ -340,7 +478,7 @@ async function start(){
     opt.intro=true;audio=opt.audio=voice.value==='on';icon('audio',audio?'audio':'mute');sound.enable(audio);
     if(!p.onboardingComplete&&!p.arrival){p.onboardingComplete=true;p.pet='puppy';p.petName=w.pet;p.soundChoice5=audio?'enabled':'saved'}
     save();status();sheet.close();
-    if(intro){const help='Walk with '+dogName()+'. Tap the bakery to start!';notify(help,5500);sound.say(help)}
+    if(intro){const help='Tap a path to walk with your puppy. Tap the map to find the playground and boats.';notify(help,5500);sound.say(help)}
    },box,'primary');
    link('Profiles, pets and parent dashboard','./classic.html');
  }
@@ -374,20 +512,34 @@ async function start(){
    button(opt.dusk?'Sunny morning':'After the rain',()=>{opt.dusk=!opt.dusk;document.body.toggleAttribute('data-evening',opt.dusk);interior?.userData.setDusk?.(opt.dusk);save();sheet.close()});
    if(mode==='explore')button('Hide controls',()=>{sheet.close();document.body.classList.add('quiet')});
    button('Settings & progress',settings);
-   button('How to play',()=>{modal('How to play');text('Tap a path to walk. Drag to look around. Pinch to zoom. Tap a shop or use the map. In a lesson, drag things or tap one and then its destination.');text('Keyboard · WASD walks, Shift runs, Space jumps, V changes view, E interacts and M opens the map.');button('Try the festival',quest)});
+   button('How to play',()=>{modal('How to play');text('Tap a path to walk. Drag to look around. Pinch to zoom. Tap a shop or use the map. In a lesson, drag things or tap one and then its destination.');text('Use the arrow to jump. Find the slide and swings at Play park. Pick Boats & fishing on the map to sail with your puppy. Open Build and choose Blocks to stack a tower.');text('Keyboard · WASD walks, Shift runs, Space jumps, V changes view, E interacts and M opens the map.');button('Try the festival',quest)});
    if(update)button('Update Brain Quest',()=>{save();update.apply()});
    link('Classic game & parent area','./classic.html');
  }
  $('tips').onclick=profile;$('profile').onclick=profile;$('pet').onclick=petMenu;$('pause').onclick=pause;$('map').onclick=map;$('quest').onclick=quest;
  $('view').onclick=()=>{if(mode==='explore'){first=!first;tilt=first?.018:clamp(tilt,.14,.72);hero.visible=!first;notify(first?'Discovery view · Drag to look around':'Adventure view');forceCam=true}};
  $('build').onclick=()=>build(area==='home');
- $('audio').onclick=()=>{audio=!audio;sound.enable(audio);icon('audio',audio?'audio':'mute');opt.audio=audio;save();if(audio){if(mode==='lesson')activity.repeat?.();else sound.say('Hello, explorer! I am ready to play.')}notify(audio?'Sound on':'Sound off')};
+ function enableSound(on){
+   audio=opt.audio=on;sound.enable(on);icon('audio',on?'audio':'mute');save();
+ }
+ $('audio').onclick=()=>{
+   enableSound(!audio);
+   if(audio){
+    if(mode==='lesson')activity.repeat?.();
+    else if(mode==='build'&&!indoors())sound.say(buildHint);
+    else if(outside())sound.say(angling?.hint()||(ride?playHint:boardHint));
+    else sound.say(places[area]?.line||'Hello, explorer! I am ready to play.');
+   }
+   notify(audio?'Sound on':'Sound off');
+ };
+ $('jump').onclick=jump;
  $('hint').onclick=()=>{
+   if(outside()){const line=angling?.hint()|| (ride?playHint:boardHint);notify(line);sound.say(line);return}
    if(mode==='atlas'){notify('Tap a name to visit.');return}
    if(mode==='lesson'){
      const current=w.lessons[area];current.hints=(current.hints||0)+1;save();
      const h=activity.hint();if(h)notify(h,5000);
-   }else if(mode==='build')notify('Choose a piece and tap a tile. Tap it again to move or turn it.');
+   }else if(mode==='build'){const line=indoors()?'Choose a piece and tap a tile. Tap it again to move or turn it.':buildHint;notify(line);sound.say(line)}
    else{const h=indoors()?'Tap the table to start. Use the map to go outside.':'Tap a building, or tap the map to visit any place.';notify(h);sound.say(h)}
  };
  $('instruction').onclick=()=>{if(!audio)$('audio').click();else activity?.repeat?.()};
@@ -396,13 +548,15 @@ async function start(){
  const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0);
  function rays(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)}
  function point(x,y){
-   rays(x,y);plane.constant=mode!=='explore'&&indoors()?-.91:0;
+   rays(x,y);
+   if(mode==='build'){const square=activity?.pick?.(ray);if(square)return square}
+   plane.constant=mode==='boat'||mode==='fish'?.69:mode!=='explore'&&indoors()?-.91:0;
    const v=ray.ray.intersectPlane(plane,V());
    if(v&&mode==='lesson')v.sub(activity.root.position);
    return v;
  }
  function hit(x,y,ignore){
-   if(mode==='build'||mode==='atlas')return null;
+   if(outside()||mode==='build'||mode==='atlas')return null;
    rays(x,y);
    const all=mode==='lesson'?[activity.root]:indoors()?[pup,interior]:[pup,town];
    for(const info of ray.intersectObjects(all)){
@@ -419,20 +573,25 @@ async function start(){
  }
  const input=controls({hit,cancel:()=>activity?.cancel?.(),
    zoom(s){if(mode==='explore')distance=clamp(distance+s,2.1,8)},
-   jump(){if(t-jumpAt>.7&&mode==='explore')jumpAt=t},
+   jump,
    tap(a,x,y){
     if(mode==='atlas')return;
     if(mode==='lesson'){if(a)activity.tap(a);return}
     const v=point(x,y);
     if(mode==='build'){if(v)activity.tap(v);return}
+    if(mode==='boat'){if(v)dock.target(v);return}
+    if(mode==='fish'){if(v)angling.act(v);return}
+    if(mode==='ride'){ride?.push?.();return}
+    if(stations[a])return visitRide(a);
     if(a?.startsWith('enter:'))return approach(a.slice(6));
     if(a?.startsWith('play:'))return begin();
     if(a==='pet'){playPet('happy');notify(dogName()+' loves that!');return}
     if(a==='build')return build();
-    if(a){terrain.play(a);sound.play(a==='fountain'?'water':'tap');if(a==='bench')playPet('sit');return}
+    if(a){terrain.play(a);sound.play(a==='fountain'?'water':'tap');return}
     if(v&&v.distanceTo(pos)<44)moveTo(v);
    },
    drag(a,x,y,dx,dy){
+    if(outside()){if(mode==='boat')orbit+=dx*.005;return}
     if(mode==='atlas')return;
     if(mode==='explore'){
      if(a==='pet'){if(petUntil<t+.8)playPet('brush');return}
@@ -454,17 +613,22 @@ async function start(){
    const aspect=innerWidth/innerHeight;
    let fov=clamp(51+Math.max(0,1.35-aspect)*20,50,72);
    if(!indoors()&&mode==='explore')fov=clamp(64+Math.max(0,1.15-aspect)*22,62,83);
-   if(mode==='atlas'){
+   if(outside()){
+     fov=angling||kind==='slide'?clamp(56+(.8-aspect)*36,56,78):56;
+     if(ride)ride.camera(eye,at,aspect);
+     else if(angling)angling.camera(eye,at,aspect);
+     else dock.camera(eye,at,aspect,orbit);
+   }else if(mode==='atlas'){
      const d=Math.max(53,40/aspect);
      at.set(0,0,3.3);eye.set(0,d*.79,3.3+d*.613);fov=47;cam.far=Math.max(150,d+65);
    }else if(mode!=='explore'){
      const home=indoors();
      const span=home?4.65:10.3;
-     const ang=home?(mode==='build'?.99:.73):1.13;
+     const ang=home?(mode==='build'?.99:.73):1.02;
      const z=home?-1.5:9.5;
      const x=home?0:-12;
-     at.set(x,home?1.04:.32,z);
-     const radius=Math.max(home?5.15:11.8,span/(2*Math.tan(fov*Math.PI/360)*aspect)+.66);
+     at.set(x,home?1.04:1.35,z);
+     const radius=Math.max(home?5.15:13.2,span/(2*Math.tan(fov*Math.PI/360)*aspect)+.66);
      eye.copy(at).add(V(0,radius*Math.sin(ang),radius*Math.cos(ang)));
      if(home&&radius>6){
        // Keep the camera below the rafters on tall screens by increasing field of view.
@@ -472,7 +636,7 @@ async function start(){
      }
      at.z+=home?.36:.66;
    }else if(first){
-     hero.visible=false;fov+=indoors()?9:3;eye.copy(pos);eye.y=1.44;
+     hero.visible=false;fov+=indoors()?9:3;eye.copy(pos);eye.y=1.44+(p.reducedMotion?0:pos.y*.62);
      at.copy(eye).sub(V(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)));
    }else{
      const s=Math.sin(yaw),c=Math.cos(yaw);
@@ -488,7 +652,7 @@ async function start(){
      eye.set(pos.x+d*s*Math.cos(vertical),1.55+d*Math.sin(vertical),pos.z+d*c*Math.cos(vertical));
      at.set(pos.x-1.7*s,(indoors()?1.3:1.99)-tilt*1.25,pos.z-1.7*c);
    }
-   const k=forceCam||p.reducedMotion||first?1:1-Math.exp(-16*dt);
+   const k=forceCam||p.reducedMotion||first&&!outside()?1:1-Math.exp(-16*dt);
    gaze.lerp(at,k);cam.position.lerp(eye,k);cam.lookAt(gaze);
    cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix();
    cam.updateMatrixWorld();forceCam=false;
@@ -525,8 +689,12 @@ async function start(){
        const done=onArrive;stop();done?.();
       }
     }
-    const jumped=(t-jumpAt)/.6;
-    pos.y=jumped<=1&&!p.reducedMotion?.51*Math.sin(jumped*Math.PI):0;
+    if(mode!=='explore'){camera(dt);return}
+    const jumped=(t-jumpAt)/.69;
+    if(jumped>=1&&pos.y>0)sound.play('land');
+    pos.y=jumped<=1?(p.reducedMotion?.34:.72)*4*jumped*(1-jumped):0;
+    const decal=shadowOf(hero);
+    if(decal)decal.position.y=.028-pos.y;
     hero.userData.tick(t,dt,moved/dt,jumped<1?'jump':t<until?action:moved?run?'run':'walk':'idle');
     dogTick(dt);
     npc?.userData.tick(t,dt,0,t<talking?'talk':'idle');
@@ -534,8 +702,9 @@ async function start(){
     const id=nextStop(w);
     badge.visible=!indoors()&&!!id;
     if(badge.visible){const v=id==='build'?{x:-12,z:9.5}:entry(places[id],1.05);badge.position.set(v.x,2.35+.13*Math.sin(3*t),v.z);badge.rotation.y=t*2}
-   }else{activity?.tick?.(t,dt);activity?.update?.(dt);sound.update(pos,false)}
-   camera(dt);if(!indoors()&&!p.reducedMotion){animate(t,dt);sail(t)}illuminate(cam,p.reducedMotion?0:t,indoors(),opt.dusk,mode==='atlas'||mode==='build');
+   }else if(outside())playTick(dt);
+   else{activity?.tick?.(t,dt);activity?.update?.(dt);sound.update(pos,false)}
+   camera(dt);if(!indoors()&&!p.reducedMotion){animate(t,dt);sail(t);if(!outside())dock.tick(dt,t)}illuminate(cam,p.reducedMotion?0:t,indoors(),opt.dusk,mode==='atlas'||mode==='build');
  }
  let scale=1,frames=0,total=0,rendered=0,serial=0,last=performance.now(),lock=null;
  const gl=renderer.getContext();
@@ -578,7 +747,7 @@ async function start(){
      const id=o.userData.action;if(!id||targets[id])return;
      const v=new T.Box3().setFromObject(o).getCenter(V());targets[id]=screen(v);
     });
-    return {access,mode,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(-12,0,9.5)),door:screen(V(-11.9,1.3,1))};
+    return {access,mode,phase:angling?.phase||ride?.phase,kind,boat:dock.position.toArray(),heading:dock.heading,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(-12,0,9.5)),door:screen(V(-11.9,1.3,1))};
  };
  }
  addEventListener('pagehide',e=>{if(!e.persisted){sound.dispose();renderer.dispose()}});

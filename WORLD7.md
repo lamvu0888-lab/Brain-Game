@@ -1,10 +1,20 @@
-# Brain Quest 7.2 · Sunbeam Village
+# Brain Quest 7.3 · Sunbeam Village
 
 **Web release · December 14, 2026**
 
 [Play Sunbeam Village](https://lamvu0888-lab.github.io/Brain-Game/) · [Classic game](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent area](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
 The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
+
+## Voices and playtime · 7.3
+
+Tap the **speaker** to turn on sound. Tap an instruction to hear it again. In Harbor library, open **Find the paper sun** for the narrated story. The Classic reader honors an explicitly selected device voice. Choose its automatic voice option for the bundled cast. Read-along highlights use approximate word timing on these clips.
+
+- **Map → Play park → Play at park** takes you to the slide, the swings and a bench. You can also tap the equipment directly. The explorer climbs and slides down. Tap **Push** to swing higher with your puppy, then **Hop off**.
+- **Map → Boats & fishing** boards the boat. Tap a point on the water or steer with the stick. Drag to look around. Use **Fish** to stop, tap a ripple or choose **Cast line**, then **Reel in** and **Release fish**. There is no time limit. Open **Journal** and tap a fish name to hear its size and a fact. **Sail** resumes steering and **Dock** brings both friends back to shore.
+- The up arrow, J or Space makes the explorer jump. Jumping keeps the normal walking boundaries.
+- **Build → Blocks → Door** starts a tower. Tap a square, then tap it again to add a window floor. Choose **Blocks → Turret** and tap the tower to finish. Stack up to three floors plus a top. Move or remove the top piece, rotate, undo, or use **Done**. A saved tower is a miniature decoration.
+- All activities are free. Fishing and play do not affect skill scores. Fish counts and towers live in the existing profile. The update does not alter native iOS packages.
 
 ## After the rain · 7.2
 
@@ -26,11 +36,11 @@ Pawprint market adds a coin tray and a change problem. Penguin pier adds a fishi
 2. Tap the festival ribbon and choose **Walk me there**. You can also tap a shop facade, walk to its door or use the map to travel directly. In the bakery, drag the chocolate chips to the bowl, then take cookies from the tray and share them fairly. Tapping the source and destination also works. Solve both the multiplication and division questions.
 3. In the greenhouse, put a bean in each pot, make a prediction and water the blue pot. Step through the simulated days, compare the pots and explain the difference. All predictions are welcome. Only the water differs in this simplified model. Real germination times vary.
 4. Visit the library to open **The Lost Sun**. Find the scrap and rescue the pinwheel in the pop-up book. Tap the text to hear it again. Five questions cover main idea, cause, vocabulary, sequence and inference.
-5. Tap the hammer and a garden tile. Cycle through pieces with the first button. Tap a placed piece to select it, then tap a free tile or drag to move. Rotate, undo or remove as needed. Visit home for a separate miniature room design.
+5. Tap the hammer and a garden tile. Use **Pieces** to choose a decoration or **Blocks** to build upward. Tap a placed piece to select it, then tap a free tile or drag to move. Rotate, undo or remove as needed. Visit home for a separate miniature room design.
 
 You earn 10 stars the first time you finish each lesson and 5 for your first garden placement. All four stops unlock a gold puppy tag. Stops work in any order. Replaying, undoing and taking breaks do not take stars away or pay duplicates.
 
-Tap the puppy portrait for food, water, brushing, sitting, petting and fetch. Drag over the puppy to brush. Tap the swing, slide or fountain to see it move. From inside a building, **Pause → Go outside** leaves the room. The map is available in exploration mode. Use **Pause → Leave activity** to step away from a lesson.
+Tap the puppy portrait for food, water, brushing, sitting, petting and fetch. Drag over the puppy to brush. Tap a park ride to use it, or tap the fountain for a splash. From inside a building, **Pause → Go outside** leaves the room. The map is available in exploration mode. Use **Pause → Leave activity** to step away from a lesson.
 
 Keyboard controls include WASD or arrow keys to walk, left Shift to run, Q and R to turn, E for the nearby activity, V to change camera, M for the map, Escape to pause, and Space to jump when the game has focus. The mouse wheel changes camera distance.
 
@@ -74,7 +84,7 @@ python tools/verify-lessons7.py
 MOBILE=1 python tools/verify-lessons7.py
 ```
 
-GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 345 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
+GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 363 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
 
 For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [5e62083](https://github.com/lamvu0888-lab/Brain-Game/commit/5e62083213ebe269c995272c36bfd0b9840d3b7c). There is no need to force-push or clear saved data.
 
@@ -84,13 +94,17 @@ For immediate fallback, open `classic.html`. For a full deployment rollback, rev
 - `actors.js` builds the original explorer, shopkeepers and puppy with animated articulated joints. `houses.js`, `rooms.js` and `land.js` construct the architecture, props, fountain and vegetation. Textures, signs and contact shading are drawn in code. The new models are procedural and require no downloaded GLBs.
 - `render.js` uses Three.js r180 under the MIT license included in the bundle. The renderer uses a generated half-float HDR sky probe, prefiltered image lighting, hemisphere fill, sunlight, cached shadow maps, soft contact shadows, atmospheric fog, a moving sky and ACES tone mapping. This is an approximation of bounced light. The street mirror and harbor use a shared lower-resolution second view. Low quality uses an approximation.
 - `build.js` uses instanced models and grid occupancy checks. `rules.mjs`, `lessons.js` and `gameplay.mjs` separate calculations and story content from object interaction, answer records and rewards. Normal builds require only the pinned development packages. Runtime assets are local.
-- `sound.js` reuses the game’s bundled music and effects with Web Audio, distance-based fountain audio, ambient sound and narration ducking. It uses available local English voices and a fallback bank of six story pages and five questions. Dynamic dialogue may be text-only without a local English voice. Run `node tools/audio7.mjs --check` to verify clips. To regenerate them, install FFmpeg with Flite, the SLT voice and libmp3lame, run `node tools/audio7.mjs`, then rebuild offline. [Existing asset credits](ASSETS.md).
+- `park.js`, `boating.js` and `fishing.js` handle the rides, steering, fish and camera framing. `foley.js` synthesizes nine short sound effects, including the reel, splash, landing and swing.
+- `sound.js` mixes distance-based water, wind, original music and effects, lowering other channels during narration. `docs/expressive.js` shares two cached decoded MP3 banks per audio context across readers. The free static site bundles 312 fixed clips and phrase segments voiced with six synthetic voices. The 16 banks total 7,774,472 bytes. The game downloads no speech model. Dynamic lines may use the device voice and may be text-only without one. Classic retains its existing parent setting for browser speech and its older recordings as fallback.
+- The speech production scripts use [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and the local CPU version of Kokoro ONNX at development time. See `tools/voice10.py` for model checksums and instructions. FFmpeg encodes and checks the banks. Existing music, old recordings and other credits are in [ASSETS.md](ASSETS.md). Run `node tools/voice10-check.mjs` to check the actual lesson scripts, then `node tools/voice10-browser.mjs` with Chromium and WebKit installed to decode every cue.
 
 ## Verification and performance report
 
+For 7.3, all 101 Node tests passed. Chromium and WPE WebKit decoded all 312 voice windows and verified non-silent samples. A 390 × 844 touch simulation completed all five lessons and saved 40 stars. Desktop Chromium tested jumping, riding, sailing, catch and release, the fish journal, placing and undoing tower pieces, and construction stars. WPE WebKit touch checks at 390 × 790 covered sailing, the fishing camera, jumping, both rides and a tower. Reviewers inspected rendered screenshots to correct a tree blocking the slide and an off-center catch. These were software-rendered browser tests. Physical iOS performance and speaker quality are unverified. The 3D bundle is 746,234 bytes.
+
 For 7.2, 88 Node tests passed and the offline manifest matched. Desktop Chromium tested the two lighting choices, hiding and showing controls, movement, the puppy, a bakery order, offline reload with the sky cached, the Classic fallback and saved profile values. Emulated Chromium touch at 390 × 844 completed all five lessons and persisted 40 stars. A WebKit 26 walkthrough at 932 × 446 with simulated touch covered movement and both cameras, daylight, dusk, the map, all six buildings, the park and the library story. Portrait WebKit testing on an intermediate 7.2 build also switched through the three graphics levels.
 
-The minified engine and game bundle is 712,571 bytes. The sky asset adds 217,254 bytes. On software rendering the automatic scaler reached 55% resolution and frames could take seconds during simultaneous browser captures. This setup does not measure physical mobile performance. Use Low on slower devices. A 30–60 FPS rate on an iPhone or iPad has not been verified.
+The 7.2 minified engine and game bundle was 712,571 bytes. The sky asset adds 217,254 bytes. On software rendering the automatic scaler reached 55% resolution and frames could take seconds during simultaneous browser captures. This setup does not measure physical mobile performance. Use Low on slower devices. A 30–60 FPS rate on an iPhone or iPad has not been verified.
 
 For 7.1, 88 Node tests passed. A Chromium run with emulated touch at 390 × 844 completed all five tabletop lessons, confirmed routes to six doors and saved 40 stars on a fresh profile. The preview uses a stylized island with simplified terrain and foliage. No physical device measurements were made.
 
@@ -104,4 +118,4 @@ Graphics settings cap pixel budgets at approximately 0.6, 1.15 and 1.94 megapixe
 
 ## Scope
 
-This first neighborhood includes one playable explorer, one puppy, six interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The slide launches a marble and the swings move when tapped. The preview does not include rideable equipment, free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.
+This first neighborhood includes one playable explorer, one puppy, six interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The boat stays in a bounded harbor area. The preview does not include free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.

@@ -223,6 +223,6 @@ export function rainlight(renderer,scene,terrain,buildings,quality){
   halos.visible=dusk;
   uniforms.night.value=dusk?mode==='atlas'?.64:1:0;
   uniforms.phase.value=time;
-  update(camera,dusk&&mode==='explore'&&!inside,now);
+  update(camera,dusk&&['explore','boat','fish','ride'].includes(mode)&&!inside,now);
  };
 }

@@ -185,7 +185,7 @@ export function land(ctx){
   beam(stem,tip,h*.024,bark,cone);
   crown(tip,h*.217,blossom?0xffafbb:0x75a245,low?18:41);
  }
- for(const t of [[-7.9,4.84,5.82],[7.99,5.35,5.3,1],[-5.5,-8.2,6.6,1],[5.55,-8.15,6.5],[-15.7,-5.2,6.1],[15.6,-5,6],[-16.4,11.9,5.9],[4.97,12.7,5.77],[15.91,12.2,6.5]])tree(...t);
+ for(const t of [[-7.9,4.84,5.82],[7.99,5.35,5.3,1],[-5.5,-8.2,6.6,1],[5.55,-8.15,6.5],[-15.7,-5.2,6.1],[15.6,-5,6],[-18.2,9.4,4.63],[4.97,12.7,5.77],[15.91,12.2,6.5]])tree(...t);
  function bush(x,z,rad,tint){
   shadow(x,z,rad*1.29,rad, .57);
   crown(V(x,rad*.53,z),rad,tint||palettes[Math.floor(r()*5)],low?9:17);
@@ -223,9 +223,9 @@ export function land(ctx){
    blossom(x+d*cos(t),z+d*sin(t),.86+.26*r(),flowers[(j+Math.floor(n/4))%5],.433);
   }
  }
- for(const [x,z,w,d] of [[-4.01,5.45,1.37,.54],[3.37,8.46,.63,.54],[-3.69,11.43,.82,.44],[-10.68,4.89,.47,.52],[10.76,4.73,.53,.48],[4.67,5.07,1.28,.48],[-7.64,-5.23,1.03,.54],[7.67,-5.26,1.46,.48],[-10.44,-.96,.62,1.02],[10.49,-.95,.64,1.04],[-2.5,-5.78,.45,.45],[2.44,-5.78,.57,.45],[-9.7,12.4,1.7,.47],[4.87,12.6,1.29,.65]]){
+ for(const [x,z,w,d] of [[-4.01,5.45,1.37,.54],[3.37,8.46,.63,.54],[-3.69,11.43,.82,.44],[-10.68,4.89,.47,.52],[10.76,4.73,.53,.48],[4.67,5.07,1.28,.48],[-7.64,-5.23,1.03,.54],[7.67,-5.26,1.46,.48],[-10.44,-.96,.62,1.02],[10.49,-.95,.64,1.04],[-2.5,-5.78,.45,.45],[2.44,-5.78,.57,.45],[-9.2,12.91,1.02,.21],[4.87,12.6,1.29,.65]]){
   hit(x,z,w*1.43,d*1.58);
-  for(let j=0;j<4;j++)bush(x+(r()-.5)*w*1.46,z+(r()-.5)*d,.36+r()*.39);
+  for(let j=0;j<4;j++)bush(x+(r()-.5)*w*1.46,z+(r()-.5)*d,(.36+r()*.39)*(x===-9.2?.55:1));
   for(let j=0;j<(low?15:32);j++){
    const a=r()*circle;
    blossom(x+(w+.55*r())*cos(a),z+(d+.47*r())*sin(a),1.2+r()*.62,flowers[j%5]);
@@ -334,36 +334,53 @@ export function land(ctx){
    slat(.721*s,.222,-.218,.072,.444,.072,iron);
    slat(.72*s,.425,0,.09,.092,.582,iron);
   }
-  hit(x,z,1.7,.72);shadow(x,z,1.23,.68);part(b,'bench');
+  hit(x,z,1.7,.72);shadow(x,z,1.23,.68);part(b,side<0?'bench:left':'bench:right');
  }
  const blue=0x1e95b2,red=0xf15d35;
- const swing=new Batch();
+ const swing=new Batch(),frame=new Batch();
  function strut(b,a,to,radius,tint,geo=rod){
   b.add(geo,a.clone().lerp(to,.5),V(radius,a.distanceTo(to),radius),tint,new THREE.Quaternion().setFromUnitVectors(up,to.clone().sub(a).normalize()));
  }
  for(const s of [-1,1]){
-  for(const v of [-1,1])beam(V(10.6+s*1.42,.04,11.6+.93*v),V(10.6+s*1.31,2.68,11.6),.078,blue);
-  box(10.6+s*1.365,.93,11.6,.157,.11,1.28,red);
-  ball(10.6+s*1.66,2.63,11.6,.135,.135,.135,red);
-  for(const t of [-1,1]){
-   const x=.59*s+t*.286;
-   strut(swing,V(x,0,0),V(x,-2.05,0),.024,0x8f5931);
+  const x=10.6+s*1.42;
+  for(const v of [-1,1]){
+   strut(frame,V(x,.04,11.6+.93*v),V(10.6+s*1.31,2.68,11.6),.078,blue);
+   frame.add(rod,V(x,.111,11.6+.93*v),V(.145,.222,.145),red);
   }
-  swing.add(cube,V(.59*s,-2.05,0),V(.73,.115,.422),s===1?gold:red);
+  frame.add(cube,V(10.6+s*1.365,.93,11.6),V(.157,.11,1.28),red);
+  frame.add(orb,V(10.6+s*1.66,2.63,11.6),V(.135,.135,.135),red);
+  for(const t of [-1,1]){
+   const line=.59*s+t*.31;
+   strut(swing,V(line+t*.09,0,0),V(line,-1.56,0),.023,0xe6b375);
+   strut(swing,V(line,-1.56,0),V(line,-2.05,0),.025,0xe6b375);
+   swing.add(orb,V(line,-1.95,0),V(.046,.062,.046),blue);
+   frame.add(orb,V(10.6+line+t*.09,2.63,11.6),V(.078,.126,.125),iron);
+  }
+  swing.add(cube,V(.59*s,-2.05,0),V(.76,.115,s===1?.65:.279),s===1?gold:red);
  }
- beam(V(8.95,2.63,11.6),V(12.25,2.63,11.6),.093,gold);
+ strut(frame,V(8.95,2.63,11.6),V(12.25,2.63,11.6),.093,gold);
+ part(frame,'swing');
  hit(10.6,11.6,3.17,1.64);shadow(10.6,11.6,2.45,1.47,.32);
  const swings=part(swing,'swing');swings.position.set(10.6,2.63,11.6);
  const slide=new Batch();
  const deck=(x,y,z,w,h,d,c)=>slide.add(cube,V(x,y,z),V(w,h,d),c);
  for(const x of [9.48,8.5])for(const z of [7,8]){
-  deck(x,1.11,z,.121,2.22,.121,blue);
+  deck(x,1.665,z,.121,3.33,.121,blue);
   slide.add(orb,V(x,2.24,z),V(.112,.143,.112),gold);
  }
  deck(9,1.34,7.5,1.19,.134,1.18,wood);
- for(let j=0;j<5;j++)deck(9.52,.19+j*.234,7.5,.153,.083,.93,j%2?gold:lightWood);
+ for(let j=0;j<5;j++)deck(9.57,.19+j*.234,7.5,.224,.083,.93,j%2?gold:lightWood);
+ for(const z of [7,8]){
+  deck(8.99,3.28,z,1.31,.145,.14,wood);
+  for(let i=0;i<4;i++)deck(8.68+.206*i,1.71,z,.065,.59,.065,gold);
+  for(let x of [8.5,9.48])deck(x,.13,z,.19,.26,.19,red);
+ }
+ for(let x of [8.5,9.48])deck(x,3.28,7.5,.14,.145,1.31,wood);
+ deck(9,4.26,7.5,.039,.57,.039,iron);
+ deck(9.18,4.42,7.5,.355,.212,.034,red);
+ slide.add(orb,V(9,4.566,7.5),V(.049,.049,.049),gold);
  for(let z of [7,8])deck(8.99,2.01,z,1.13,.125,.147,red);
- slide.add(new THREE.ConeGeometry(1.26,.833,4),V(9,2.689,7.5),V(1,1,1),0xdb3b22,angle(0,PI*.25));
+ slide.add(new THREE.ConeGeometry(1.26,.833,4),V(9,3.752,7.5),V(1,1,1),0xdb3b22,angle(0,PI*.25));
  function chute(t){
   return V(8.48-2.65*t,1.42-1.13*t*t*(3-2*t),7.5)
  }
@@ -375,6 +392,11 @@ export function land(ctx){
    strut(slide,a.clone().add(o),b.clone().add(o),.109,red);
   }
  }
+ for(const x of [6.11,7.57]){
+   const h=chute((8.48-x)/2.65).y;
+   for(const z of [7.168,7.832])deck(x,h*.5,z,.087,h,.087,blue);
+ }
+ ctx.park={swings,chute,riding:false};
  part(slide,'slide');hit(7.74,7.5,3.89,1.16);shadow(7.74,7.5,2.92,.96);
  const marble=live(new THREE.Mesh(orb,new THREE.MeshStandardMaterial({color:0x199ac8,roughness:.22})),'slide');
  marble.scale.setScalar(.225);marble.visible=false;
@@ -573,7 +595,7 @@ export function land(ctx){
   time=t;
   waves.offset.x=.017*t;waves.offset.y=.004*t;
   const kick=Math.max(0,1-(t-started.swing)/6);
-  swings.rotation.x=sin(2.73*t)*.033+sin((t-started.swing)*3.12)*kick*.53;
+  if(!ctx.park.riding)swings.rotation.x=sin(2.73*t)*.033+sin((t-started.swing)*3.12)*kick*.53;
   const roll=(t-started.slide)*.52;marble.visible=roll<1.23;
   if(marble.visible){
    const q=Math.min(1,roll*roll*1.65);

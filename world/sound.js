@@ -1,5 +1,7 @@
 // Brain Quest 7. Audio loads only after a gesture. Only packaged audio and
 // voices identified as local are used, even when a connection is available.
+import {takeFor,decodeTake} from '../docs/expressive.js';
+import {foley} from './foley.js';
 import {tale,checks} from './rules.mjs';
 
 const tracks={market:'music-bakery-bounce',pier:'music-sunny-harbor',town:'music-sunny-harbor',home:'island-waltz',greenhouse:'music-meadow-parade',
@@ -11,7 +13,7 @@ const clips=new Map([['Hello, explorer! I am ready to play.','sound5/greeting'],
 const path=id=>'./assets/'+id+'.mp3';
 const clamp=x=>Math.max(-1,Math.min(1,x));
 export function soundscape(){
-  let ac,master,music,stream,streamPan,air,track,spoken,utterance;
+  let ac,master,ambience,music,stream,streamPan,air,track,spoken,utterance;
   let active=false,dead=false,area='town',speechVersion=0,trackVersion=0,epoch=0;
   let stepAt=0,birdAt=0,wetAt=0,lastGain=-1,watchdog;
   const synth=window.speechSynthesis;
@@ -26,7 +28,10 @@ export function soundscape(){
     if(!ac.createStereoPanner)return out;
     const lr=ac.createStereoPanner();lr.pan.value=p;lr.connect(out);return lr;
   }
-  function duck(on){level(music,on?.055:.27,on?.045:.23)}
+  function duck(on){
+    level(music,on?.047:.25,on?.035:.25);
+    level(ambience,on?.36:1,on?.04:.21);
+  }
   function stop(node){if(node)try{node.stop()}catch{}}
   function sample(id,cache=true){
     if(pool.has(id))return pool.get(id);
@@ -37,11 +42,13 @@ export function soundscape(){
     if(cache)pool.set(id,job);
     return job;
   }
-  function start(buffer,out,volume,rate=1,loop=false,onEnd=()=>{}){
+  function start(buffer,out,volume,rate=1,loop=false,onEnd=()=>{},take){
     const src=ac.createBufferSource(),v=bus(out,volume);
     src.buffer=buffer;src.loop=loop;src.playbackRate.value=rate;
     src.connect(v);src.onended=()=>{src.disconnect();v.disconnect();onEnd(src)};
-    src.start();return src;
+    if(take)src.start(0,take[1],take[2]-take[1]);
+    else src.start();
+    return src;
   }
   function atmosphere(){
     // A filtered, looping field of water and leaf noise. Proximity and pan
@@ -54,7 +61,7 @@ export function soundscape(){
       filter.frequency.value=freq;filter.Q.value=.82;filter.connect(out);
       start(noise,filter,1,1,true);
     };
-    streamPan=pan(master);stream=bus(streamPan,0);air=bus(master,0);
+    streamPan=pan(ambience);stream=bus(streamPan,0);air=bus(ambience,0);
     bed(stream,1180);bed(air,225);
   }
   async function theme(){
@@ -78,21 +85,22 @@ export function soundscape(){
     stop(spoken);spoken=null;duck(false);
   }
   function play(id,p=0){
-    if(!active||!ac||document.hidden||!effects.has(id))return;
+    if(!active||!ac||document.hidden)return;
     const t=ac.currentTime;
     if(t-(lastCue.get(id)??-5)<(id==='step'?.21:.075))return;
     lastCue.set(id,t);
+    if(foley(ac,ambience,id)||!effects.has(id))return;
     const token=epoch;
     sample('sound5/'+id).then(buffer=>{
       if(token!==epoch||document.hidden||ac.currentTime-t>1.3)return;
       if(fx.size>=6){const first=fx.values().next().value;fx.delete(first);stop(first)}
       const gain={step:.21,brush:.39,bird:.16,water:.32,'pet-puppy':.5}[id]??.68;
       const pitch=(id==='step'?(area==='town'?1.06:.8):1)*(.96+Math.random()*.08);
-      const out=p?pan(master,p):master;
-      fx.add(start(buffer,out,gain,pitch,false,src=>{fx.delete(src);if(out!==master)out.disconnect()}));
+      const out=p?pan(ambience,p):ambience;
+      fx.add(start(buffer,out,gain,pitch,false,src=>{fx.delete(src);if(out!==ambience)out.disconnect()}));
     }).catch(()=>{});
   }
-  function say(text,role='guide'){
+  async function say(text,role='guide'){
     if(!active||document.hidden||!text)return;
     quiet();const version=speechVersion;
     const finish=()=>{if(version===speechVersion){clearTimeout(watchdog);spoken=utterance=null;duck(false)}};
@@ -106,16 +114,36 @@ export function soundscape(){
     };
     duck(true);
     watchdog=setTimeout(()=>{if(version===speechVersion)quiet()},Math.max(12000,text.length*160));
-    const voices=Array.from(synth?.getVoices?.()||[]).filter(v=>v.localService&&/^en([-_]|$)/i.test(v.lang));
+    // A new page, a tap on mute or a change of location invalidates a
+    // pending decode. An old line must never play over the next one.
+    const take=takeFor(text);
+    if(take&&ac){
+      try{
+        const buffer=await decodeTake(ac,take);
+        if(version!==speechVersion)return;
+        spoken=start(buffer,master,1,1,false,finish,take);
+        // Keep the storyteller steady. The little calls on the slide and at
+        // the float rise in pitch with the action and settle back down.
+        if(text.startsWith('Whee!')||text.startsWith('A bite!')){
+          const now=ac.currentTime,curve=spoken.playbackRate;
+          curve.setValueAtTime(1.01,now);
+          curve.linearRampToValueAtTime(text.startsWith('Whee!')?1.15:1.083,now+.22);
+          curve.linearRampToValueAtTime(1.015,now+.57);
+        }
+        return;
+      }catch{/* Try a local device voice, then a legacy recording. */}
+    }
+    const score=v=>/enhanced|premium|natural|siri/i.test(v.name)?3:/compact|espeak/i.test(v.name)?0:1;
+    const voices=Array.from(synth?.getVoices?.()||[]).filter(v=>v.localService&&/^en([-_]|$)/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
     // Keep the same storyteller for all six pages. Use the offline voice
     // bank if no local English speech service can start.
     if(!voices.length||!window.SpeechSynthesisUtterance){archived();return}
     try{
-      const u=new SpeechSynthesisUtterance(String(text).replaceAll('×',' times ').replaceAll('÷',' divided by ').replaceAll('=',' equals '));
+      const u=new SpeechSynthesisUtterance(String(text).replaceAll('×',' times ').replaceAll('÷',' divided by ').replaceAll('=',' equals ').replace(/(\d+)¢/g,(_,n)=>n+(n==='1'?' cent':' cents')));
       const voice=clip||area==='library'?0:area==='bakery'?1:area==='greenhouse'?2:0;
       u.voice=voices[voice%voices.length];u.lang=u.voice.lang;
       u.pitch=role==='pet'?1.2:area==='bakery'?.94:area==='greenhouse'?1.08:1;
-      u.rate=.91;u.volume=.88;
+      u.rate=role==='narrator'?.91:/[?]$/.test(text)?.89:/!$/.test(text)?.98:.94;u.volume=.88;
       u.onend=finish;u.onerror=archived;
       utterance=u;synth.speak(u);
     }catch{archived()}
@@ -130,9 +158,10 @@ export function soundscape(){
     const already=active;active=true;
     try{
       if(!ac){
+        try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
         const Context=window.AudioContext||window.webkitAudioContext;
         if(!Context)return;
-        ac=new Context();master=bus(ac.destination,.76);music=bus(master,.27);atmosphere();
+        ac=new Context();master=bus(ac.destination,.76);music=bus(master,.25);ambience=bus(master,1);atmosphere();
       }
       ac.resume().catch(()=>{});level(master,.76);
       if(!already&&!track)theme();
@@ -143,7 +172,7 @@ export function soundscape(){
     const time=ac.currentTime;
     if(walking&&time>=stepAt){stepAt=time+.39;play('step')}
     if(area!=='town')return;
-    const d=Math.hypot(pos.x,pos.z),gain=1/(1+d*d*.086);
+    const d=Math.hypot(pos.x,pos.z),gain=1/(1+d*d*.086)+.8*Math.max(0,Math.min(1,(pos.z-10)/6));
     if(Math.abs(gain-lastGain)>.005){
       level(stream,gain*.135);level(air,.044);lastGain=gain;
     }

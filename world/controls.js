@@ -13,7 +13,7 @@ export function controls(api){
   if(e.code==='KeyE'&&!$('context').hidden)$('context').click();
   if(e.code==='KeyV')$('view').click();
   if(e.code==='KeyM')$('map').click();
-  if(e.code==='Space'&&(e.target===canvas||e.target===document.body)){e.preventDefault();api.jump()}
+  if(e.code==='KeyJ'||e.code==='Space'&&(e.target===canvas||e.target===document.body)){e.preventDefault();api.jump()}
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));

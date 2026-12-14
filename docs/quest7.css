@@ -41,7 +41,7 @@ header{justify-content:space-between}
 #contents input,#contents select{max-width:58%;min-width:0;padding:8px 11px;background:white;border:1px solid #d5c7ad;border-radius:12px}
 #loading{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 90%,#fff9c8,transparent 60%),linear-gradient(#6ec9ed,#c7efed);text-align:center}
 #loading img{width:150px;filter:drop-shadow(0 6px 5px #63491222)}h1{margin:0 0 8px;font-size:43px;letter-spacing:-2px}#loading a{display:block;margin-top:24px}
-[hidden],body:not(.explore) :is(#tools,#stick,#tips,#quest,#context),body:not(.explore) #map,body:not(.explore) #profile{display:none!important}
+[hidden],body:not(.explore):not(.boat) #stick,body:not(.explore) :is(#tools,#tips,#quest,#context),body:not(.explore) #map,body:not(.explore) #profile{display:none!important}
 body:not(.explore) nav{margin-left:auto}body:not(.explore) #hint{top:0;right:116px}
 @media(max-width:760px),(max-height:530px){
 :root{--edge:10px;--gap:5px}#profile,#quest{height:46px;padding:2px 12px 4px 4px;gap:5px}#profile img{width:37px;height:37px}#profile strong,#name{font-size:13px;max-width:76px}.round{width:42px;height:42px;min-height:42px}svg{width:21px;height:21px}
@@ -93,3 +93,12 @@ body[data-evening] #hud #profile{padding-left:4px}
 body:not(.quiet) #restore{display:none}
 #loading{background:radial-gradient(ellipse at 33% 65%,#ffdc97,transparent 60%),linear-gradient(#463f73,#efabb0 63%,#7b708c);color:#201d39}
 #loading a{color:#221632}
+
+#playpad{position:absolute;bottom:0;left:0;right:0;text-align:center}
+#playtext{display:table;margin:0 auto 9px;background:#112744dc;color:white;line-height:1.3;padding:7px 14px;border-radius:17px;max-width:min(495px,100%);text-wrap:balance}
+#playactions{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+#playactions button{min-height:44px}
+#jump,body[data-evening] #tools #jump{color:#473018;background:linear-gradient(#fff09b,#ffc058);border-color:#ffebac}
+@media(max-width:820px){.boat #playpad{left:103px}#playpad{font-size:14px}#playactions button{padding:8px 12px}#bar button{min-height:41px}}
+@media(min-width:541px) and (max-width:740px){#tools{max-width:160px;flex-wrap:wrap-reverse;justify-content:flex-end}#context{max-width:38%;white-space:normal}}
+@media(max-width:400px){#playactions{gap:4px}#playactions button{font-size:13px;padding-inline:8px}}

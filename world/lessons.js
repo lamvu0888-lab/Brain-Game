@@ -157,11 +157,12 @@ export function lesson(id,api) {
       }
     }
     if(s.stage===1){
-      const text='Share '+total+' cookies equally on '+plates+' plates. '+(total-n)+' left.';
+      const order='Share '+total+' cookies equally on '+plates+' plates.';
+      const text=order+' '+(total-n)+' left.';
       const hint='Drag from the tray to a plate, or tap the tray and then the plate. Give each plate one at a time.';
       const buttons=n?[btn('Start over',()=>{s.counts.fill(0);refresh()})]:[];
-      ui('Festival bakery',text+(n?'':' Drag one to a plate.'),buttons,hint,n?'':text+' '+hint);
-      message=text;
+      ui('Festival bakery',text+(n?'':' Drag one to a plate.'),buttons,hint,n?'':order);
+      message=n?hint:order;
       select=k=>{
         if(k==='cookie'){picked=k;tray.position.y=.105;api.sound('collect');api.ui('Cookie picked up','Tap a plate to share one cookie.',buttons);return}
         if(!k?.startsWith('plate:'))return;
@@ -431,7 +432,8 @@ export function lesson(id,api) {
     ball(fish,0x122b47,-.209,.316,.113,.042);
     halo('fish',.454);
     const title='Penguin pier',steps=[btn('Start over',()=>{s.counts=[0,0,0];refresh()})];
-    ui(title,'Share '+total+' fish equally. '+left+' left. Drag a fish to a penguin.',steps,'Tap the fish, then a penguin. Feed each one in turn.');
+    ui(title,'Share '+total+' fish equally. '+left+' left. Drag a fish to a penguin.',steps,'Tap the fish, then a penguin. Feed each one in turn.',left===total?undefined:'');
+    if(left!==total)message=hintText;
     select=k=>{
       if(k==='fish'){picked=k;fish.position.y=.25;api.ui(title,'Tap a hungry penguin.',steps);return}
       if(!k?.startsWith('bird:')||picked!=='fish')return;
@@ -473,7 +475,8 @@ export function lesson(id,api) {
         }
       }
     }
-    ui('Pawprint market','Ball price '+s.price+'¢. Paid '+total+'¢. Drag coins to the blue tray.',buttons,'Use 1¢, 5¢ and 10¢ coins. Tap a coin and then the tray.');
+    ui('Pawprint market','Ball price '+s.price+'¢. Paid '+total+'¢. Drag coins to the blue tray.',buttons,'Use 1¢, 5¢ and 10¢ coins. Tap a coin and then the tray.',total===0?undefined:'');
+    if(total)message=hintText;
     select=k=>{
       if(k?.startsWith('coin:')){
         for(const [key,o] of targets)if(key.startsWith('coin:'))o.position.y=key===k?.159:0;
