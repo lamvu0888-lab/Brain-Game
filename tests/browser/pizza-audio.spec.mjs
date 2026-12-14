@@ -1,3 +1,4 @@
+import {listenForTakes,expectTake} from './voice-observer.mjs';
 import {test,expect} from '@playwright/test';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -5,6 +6,7 @@ import {serveAdventure} from '../../tools/serve.mjs';
 import {returningExplorer,openSolo} from './helpers.mjs';
 
 test('Pizza Restaurant plays bundled audio and resumes a saved order offline',async({page})=>{
+  await listenForTakes(page);
   await page.addInitScript(()=>{
     window.pizzaAudio=[];
     document.addEventListener('bq:audio-status',event=>{
@@ -43,7 +45,10 @@ test('Pizza Restaurant plays bundled audio and resumes a saved order offline',as
     const notes=()=>page.evaluate(()=>window.pizzaAudio);
     const hasClip=async(id,state)=> (await notes()).some(x=>x.asset==='pizza-'+id+'.mp3'&&x.state===state);
     await page.locator('#listen').click();
-    await expect.poll(async()=>(await notes()).some(x=>x.asset.startsWith('pizza-order-')&&x.state==='playing')).toBe(true);
+    // Each order is a distinct interval in quests.mp3. Verify the actual
+    // recording for this fraction, keeping the media-element fallback covered.
+    if(webAudio)await expectTake(page,await page.locator('.mm-prompt').innerText());
+    else await expect.poll(async()=>(await notes()).some(x=>x.asset.startsWith('pizza-order-')&&x.state==='playing')).toBe(true);
     const slices=page.locator('.mm-wedge');
     await page.locator('[data-chef]').dragTo(slices.first());
     await expect.poll(()=>hasClip('pickup','requested')).toBe(true);
