@@ -82,9 +82,12 @@ test('tag: switch runners, dash away, then take another turn',t=>{
  hit('kid:0');
  for(let i=0;i<90&&game.phase==='chase';i++)step(1/30);
  assert.equal(game.phase,'run');
+ step(6);assert.equal(game.phase,'run');
  press('Dash');step(6);
  assert.equal(game.phase,'chase');
- for(let i=0;i<2;i++){press('Chase');step(6)}
+ press('Chase');step(6);assert.equal(game.phase,'run');
+ press('Dash');step(6);assert.equal(game.phase,'chase');
+ press('Chase');step(6);
  check(3);
 });
 

@@ -68,7 +68,7 @@ function save(){
  return false;
 }
 window.addEventListener('storage',event=>{if(event.key===SAVE_KEY)syncFromStorage()});
-function reset(name,{keepReward=false}={}){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop({keepReward,keepMusic:true});page=name;calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
+function reset(name,{keepReward=false}={}){clearTimeout(calendarTimer);epoch++;if(typeof cleanup==='function')cleanup();cleanup=null;hintProvider=null;audio.stop({keepReward,keepMusic:true});page=name;if(page!=='play'&&notice.querySelector('#apply-update'))notice.replaceChildren();calendarDay=new Date().toDateString();refreshCalendar();main.replaceChildren();document.body.dataset.page=page;document.body.classList.toggle('reduced-motion',!!child().reducedMotion);main.scrollTop=0;window.scrollTo(0,0);header();if(pendingUpdate&&page==='play')showUpdate()}
 function placeNavigation(nav){
  if(!nav)return;
  if(phoneLayout.matches&&page!=='arrival')phoneNavigation.replaceChildren(nav);

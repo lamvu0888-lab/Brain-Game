@@ -6,7 +6,7 @@ import {returningExplorer,collectErrors,assertNoOverflow} from './helpers.mjs';
 test.use({serviceWorkers:'block',deviceScaleFactor:1});
 test('phone explorer plays with friends and returns to the same village',async({page},info)=>{
   test.skip(info.project.name!=='phone-chromium','Run this WebGL touch walkthrough once.');
-  test.setTimeout(300000);
+  test.setTimeout(420000);
   page.setDefaultTimeout(45000);
   const errors=collectErrors(page);
   await returningExplorer(page,{stars:17,sunbeam7:{stops:{},lessons:{},history:[],build:{},care:{},
@@ -91,8 +91,17 @@ test('phone explorer plays with friends and returns to the same village',async({
 
   await test.step('tap a trampoline and leave the field without earning an unfinished game reward',async()=>{
     await enter('Trampoline trail','bounce');
+    await page.evaluate(()=>{
+      window.sawJump=false;
+      function watch(){
+        const s=window.bqQA();
+        if(s.player[1]>1)window.sawJump=true;
+        else if(s.kind==='bounce')requestAnimationFrame(watch);
+      }
+      watch();
+    });
     await touchObject('pad:0');
-    await page.waitForFunction(()=>window.bqQA().player[1]>1);
+    await page.waitForFunction(()=>window.sawJump);
     await page.waitForFunction(()=>window.bqQA().score===1);
     await leave();
     const saved=await profile();

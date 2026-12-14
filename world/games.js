@@ -504,7 +504,7 @@ export function playGame({id,hero,pup,species='puppy',friend,display,play,say,wi
    pointStar({x:0,z:-4.49},2.52);
   };
  }else if(id==='tag'){
-  let chase=false,away=0;
+  let chase=false,away=0,startedRunning=false;
   const path=[[-3,-2.66],[2.66,-2.66],[3.28,1.85],[-2.52,2.3],[-3.52,.14],[.6,-1.9],[3.2,.3]];
   function hunt(){
    change('chase');chase=false;
@@ -528,13 +528,14 @@ export function playGame({id,hero,pup,species='puppy',friend,display,play,say,wi
      score++;burst(p);route=[];chase=false;
      if(score===3)finish();
      else{
-      change('run');say('Tag! Your turn to run!');
-      title(score+' / 3 tags · Run until they catch you!',[['Dash',()=>{
+      startedRunning=false;change('run');say('Tag! Your turn to run!');
+      title(score+' / 3 tags · Tap Dash or move to run!',[['Dash',()=>{
        walk({x:p.x<0?3.83:-3.83,z:p.z<0?3.45:-3.45});
       },true]]);
      }
     }
    }else if(phase==='run'){
+    if(!startedRunning){startedRunning=moving;elapsed=0}
     if(elapsed<1.25)look(buddy,player,dt);
     else{
      pace=go(buddy,player,dt*min(5.4,2.57+elapsed*.27))/dt;

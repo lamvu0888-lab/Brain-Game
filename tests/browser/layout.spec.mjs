@@ -16,7 +16,13 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}]){
       await page.locator('[data-nav="'+name+'"]').click();
       await assertNoOverflow(page);
     }
+    if(viewport.width===844){
+      await page.evaluate(()=>window.dispatchEvent(new CustomEvent('bq:update-ready',{detail:{}})));
+      await expect(page.locator('#apply-update')).toBeVisible();
+      expect(await page.locator('#notice').evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('#screen').getBoundingClientRect().top)).toBe(true);
+    }
     await page.locator('[data-all]').click();
+    await expect(page.locator('#apply-update')).toHaveCount(0);
     const ids=await page.locator('.mission-list [data-game]').evaluateAll(items=>items.map(b=>b.dataset.game));
     expect(ids.length).toBeGreaterThan(35);
     for(const id of ids){
