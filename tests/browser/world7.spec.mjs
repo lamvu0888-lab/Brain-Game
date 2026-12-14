@@ -39,7 +39,7 @@ test('walk with puppy, follow the festival, drag ingredients, resume offline and
   await expect(page.locator('#title')).toHaveText('Festival bakery',{timeout:18000});
   await context.setOffline(true);
   await page.reload();await ready();
-  await click('Village map');await click('Bakery');await click('Share the cookies');
+  await click('Village map');await click('Sunrise bakery');await click('Share the cookies');
   await expect(page.locator('#title')).toHaveText('Festival bakery');
   await click('Pause');await page.getByRole('link',{name:/Classic game/}).click();
   await expect(page.locator('#enter-world')).toBeVisible({timeout:18000});

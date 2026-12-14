@@ -1,10 +1,16 @@
-# Brain Quest 7.0 · Sunbeam Village
+# Brain Quest 7.1 · Sunbeam Village
 
 **Web release · December 14, 2026**
 
 [Play Sunbeam Village](https://lamvu0888-lab.github.io/Brain-Game/) · [Classic game](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent area](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
 The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
+
+## Harbor update · 7.1
+
+Use the map button outside to see a live overhead view. Tap a place name to travel there. From indoors the same button gives a list. Hill cottages is your home, Harbor library holds the story, Glasshouse lab has the bean experiment and Sunrise bakery serves the festival. Play park is southeast of the fountain. Your saved grid moves with My land to the southwest.
+
+Pawprint market adds a coin tray and a change problem. Penguin pier adds a fishing dock, animated penguins and an equal sharing challenge. Drag or tap the item followed by its destination. Each lesson pays five stars on first completion per profile. These optional trips leave festival goals unchanged. The classic game still works independently. To roll back just the harbor update, redeploy the 7.0 web files from d817e1b.
 
 ## Your first festival
 
@@ -74,14 +80,16 @@ For immediate fallback, open `classic.html`. For a full deployment rollback, rev
 
 ## Verification and performance report
 
-The release checks included 85 passing Node tests across both versions, a Chromium walkthrough of all three lessons using the mouse and again using emulated touch, and an offline Chromium reload during a cookie order followed by returning to the classic village. Both full lesson runs saved exactly 30 stars. A separate builder run verified the 5-star payment, rotation, dragging, undo and both layouts after reload. Ten selected classic desktop browser checks passed, including offline migration, catalog navigation, backup, restore and service-worker updates.
+For 7.1, 88 Node tests passed. A Chromium run with emulated touch at 390 × 844 completed all five tabletop lessons, confirmed routes to six doors and saved 40 stars on a fresh profile. The preview uses a stylized island with simplified terrain and foliage. No physical device measurements were made.
+
+The 7.0 baseline checks included 85 passing Node tests across both versions, a Chromium walkthrough of all three lessons using the mouse and again using emulated touch, and an offline Chromium reload during a cookie order followed by returning to the classic village. Both full lesson runs saved exactly 30 stars. A separate builder run verified the 5-star payment, rotation, dragging, undo and both layouts after reload. Ten selected classic desktop browser checks passed, including offline migration, catalog navigation, backup, restore and service-worker updates.
 
 Playwright WebKit in an 844 × 390 emulated touch viewport exercised walking, puppy following, changing viewpoint, giving water, entering the library and opening the book. Audio instrumentation observed music, effects and the story clip. The WebGL error query returned zero. An initial Chromium session timed out under concurrent rendering. The end-to-end check passed with explicit software WebGL support. No physical Apple device, speaker, temperature, battery or hardware frame-rate test was performed.
 
-The built 3D bundle is about 655 KiB. The full static directory including classic content is about 20.5 MiB. One Chromium software capture at 960 × 640 on High submitted 184 draw calls and about 185,400 triangles in the opening view, 73 calls and about 106,300 triangles in the bakery. Tracked geometry counts went from 225 outside to 261 inside and back to 228 after exiting. These are renderer resource counters, not process memory measurements. During concurrent capture the software renderer took roughly four seconds per submitted outdoor frame. It was too slow for smooth play in that environment. The adaptive scaler was subsequently changed to respond after four severely delayed frames. Hardware performance at 30–60 FPS is unverified.
+The 7.0 3D bundle was about 655 KiB. The full static directory including classic content is about 20.5 MiB. One Chromium software capture at 960 × 640 on High submitted 184 draw calls and about 185,400 triangles in the opening view, 73 calls and about 106,300 triangles in the bakery. Tracked geometry counts went from 225 outside to 261 inside and back to 228 after exiting. These are renderer resource counters, not process memory measurements. During concurrent capture the software renderer took roughly four seconds per submitted outdoor frame. It was too slow for smooth play in that environment. The adaptive scaler was subsequently changed to respond after four severely delayed frames. Hardware performance at 30–60 FPS is unverified.
 
 Graphics settings cap pixel budgets at approximately 0.6, 1.15 and 1.94 megapixels before adaptive scaling. Low disables shadow maps and antialiasing and reduces vegetation, texture and particle costs. Balanced and High use 1024 and 2048 shadow maps. Rooms are created on demand and disposed on exit. Hidden tabs skip scene work. For diagnostics, append `#qa` to the URL and use `window.bqQA()` to inspect submitted frames, render calls, triangles, asset counters and projected targets.
 
 ## Scope
 
-This first neighborhood includes one playable explorer, one puppy, four interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The slide launches a marble and the swings move when tapped. The preview does not include rideable equipment, free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.
+This first neighborhood includes one playable explorer, one puppy, six interiors, a park, one festival and two miniature building grids. The home editor changes a tabletop model. Garden buildings are decorations. The slide launches a marble and the swings move when tapped. The preview does not include rideable equipment, free-form town expansion, weather beyond the two lighting choices, new weekly 3D missions, multiple playable pet species, or an entire 3D curriculum. The wider subject catalog, daily plans and reading modes remain in Classic. Some camera views near obstacles may temporarily hide the explorer to keep the path visible.

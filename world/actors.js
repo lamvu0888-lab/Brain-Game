@@ -8,6 +8,7 @@ const {sin,cos,PI,abs,max,min,sqrt}=Math, tau=PI*2;
 const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
 const cream=0xfff1d4, ink=0x261724, cherry=0xa53d37, brass=0xffbe3d, leather=0x8f412c, tan=0xc4692f;
 const uniforms={
+  market:[0xd55b46,0x8b3540,0x67c5b1],pier:[0x346599,0x223854,0xfab847],
   teal:[0x159d91,0x0a5166,0xffaf23],
   coral:[0xef635b,0x96394c,0xffbb34],
   plum:[0x9254b9,0x42295f,0x54e3cb],

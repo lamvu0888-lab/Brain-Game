@@ -6,8 +6,8 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 export function room(id){
   const root=new THREE.Group(), PI=Math.PI, tau=2*PI;
   const bakery=id==='bakery',green=id==='greenhouse',books=id==='library',home=id==='home';
-  const accent=({bakery:0xb74b43,library:0x215778,greenhouse:0x298268,home:0x307f90})[id];
-  const plaster=({bakery:0xffd6a5,library:0xf3bc76,greenhouse:0xdcedca,home:0xf9d3a9})[id];
+  const accent=({pier:0x227c94,market:0xad4542,bakery:0xb74b43,library:0x215778,greenhouse:0x298268,home:0x307f90})[id];
+  const plaster=({pier:0x9dd8df,market:0xf3e2ab,bakery:0xffd6a5,library:0xf3bc76,greenhouse:0xdcedca,home:0xf9d3a9})[id];
   const walnut=0x6f392a,honey=0xc17942,umber=0x43273a,oak=0x92502f,cream=0xffe6b4,white=0xfff4d9,
     gold=0xf3b045,brass=0xbf8338,red=0xcc483f,blue=0x3e7893,teal=0x25897c,iron=0x392d39;
   let seed=374;
@@ -328,9 +328,39 @@ export function room(id){
       }
     }
   }
+  if(id==='market'||id==='pier'){
+    const dock=id==='pier';
+    sign(back,0,4.16,.55,3.98,dock?'Penguin Pier':'Pawprint Market');
+    for(const wall of [left,back,right])for(const side of [-1,1]){
+      const q=rack(wall,side*3.24);
+      for(let j=0;j<5;j++)for(let k=-2;k<=2;k++){
+        const x=k*.48,y=.29+j*.65;
+        const col=[teal,red,gold,blue,green?oak:0x78aa39][(k+2+j)%5];
+        if(j===4)planter(q,x,y,.33,.116,false);
+        else if(dock||j===0){
+          box(q,x,y+.2,.32,.46,.4,.45,oak,wood);
+          for(let a of [-1,1])box(q,x+.19*a,y+.2,.56,.054,.39,.034,honey,wood);
+          box(q,x,y+.2,.571,.28,.13,.04,cream);
+        }else if(j===2)jar(q,x,y,.32,col);
+        else{
+          egg(q,x,y+.2,.34,.198,.198,.198,col,gloss);
+          ring(q,x,y+.2,.34,.19,.024,cream).rotation.x=PI/2;
+        }
+      }
+    }
+    for(const side of [-1,1]){
+      const x=side*1.27;
+      box(back,x,.58,.58,1.33,1.16,.9,accent,wood);
+      box(back,x,1.18,.58,1.47,.106,1.04,honey,wood);
+      if(dock){
+        ring(back,x,1.79,.66,.43,.113,red);
+        for(let a=0;a<4;a++)egg(back,x+.43*Math.cos(a*PI/2),1.79+.43*Math.sin(a*PI/2),.68,.13,.13,.127,white);
+      }else planter(back,x,1.24,.58,.34,false);
+    }
+  }
   if(bakery){
     oven(back,0,0,1,false);
-    sign(back,0,3.345,1.206,3.34,'Buttercup Bakery');
+    sign(back,0,3.345,1.206,3.34,'Sunrise Bakery');
     for(const s of [-1,1]){
       const q=rack(back,s*3.213);
       planter(q,.046,3.547,.307,.147,false);
@@ -360,7 +390,7 @@ export function room(id){
   }
   if(books){
     for(const p of [left,right,back])for(const s of [-1,1])bookcase(p,s*3.21);
-    sign(back,0,4.054,.486,3.06,'Starfall Library');
+    sign(back,0,4.054,.486,3.06,'Harbor Library');
     const ladder=group(back,-2.737,0,1.073);
     ladder.rotation.x=-.146;
     for(const s of [-1,1])box(ladder,s*.325,1.59,.097,.097,3.23,.08,oak,wood);
@@ -391,7 +421,7 @@ export function room(id){
     }
   }
   if(green){
-    sign(back,0,3.904,.68,3.271,'Sunleaf Garden');
+    sign(back,0,3.904,.68,3.271,'Glasshouse Lab');
     for(const p of [left,right,back]){
       box(p,0,.946,.599,9.268,.13,1.052,honey,wood);
       box(p,0,.844,.995,9.184,.111,.091,oak,wood);

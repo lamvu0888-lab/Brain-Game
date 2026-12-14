@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {construction,display} from '../world/build.js';
 
 const boards=[
-  {name:'garden',home:false,key:'villagePieces',x:10.5,z:10.5,rows:3,width:2.1,
+  {name:'garden',home:false,key:'villagePieces',x:-12,z:9.5,rows:3,width:2.1,
    items:['Cottage','Flower bed','Apple tree','Bakery','Path','Pine','Fence','Birdbath']},
   {name:'dollhouse',home:true,key:'roomPieces',x:0,z:-1.5,rows:2,width:.77,
    items:['Sofa','Bed','Plant','Bookcase','Desk','Chair','Puppy bed','Lamp']}

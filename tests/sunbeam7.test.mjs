@@ -208,3 +208,14 @@ test('7.0 all rotated entrances are reachable while each building footprint is b
     assert.deepEqual(route.at(-1),door);
   }
 });
+
+test('Harbor activities pay once across reloads and preserve festival progress',()=>{
+ const db=storage(),save=load(db),p=save.profiles[0],before=p.stars;
+ for(const id of ['market','pier'])assert.equal(award(p,id),5);
+ persist(save,db);
+ const again=load(db).profiles[0];
+ for(const id of ['market','pier'])assert.equal(award(again,id),0);
+ assert.equal(again.stars,before+10);
+ assert.equal(nextStop(progress(again)),'bakery');
+ assert.deepEqual(progress(again).stops,{});
+});

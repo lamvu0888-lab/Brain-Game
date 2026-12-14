@@ -3,6 +3,7 @@ import {load,persist,saveIssue,levelFor,SAVE_KEY} from '../docs/journal.js';
 import {places,entry,walls,nav,inside} from './nav.mjs';
 import {progress,nextStop,award,record} from './gameplay.mjs';
 import {batch,dispose,lighting,spot} from './render.js';
+import {harbor} from './harbor.js';
 import {land} from './land.js';
 import {house} from './houses.js';
 import {room} from './rooms.js';
@@ -29,7 +30,7 @@ icon('audio',audio?'audio':'mute');
 addEventListener('bq:update-ready',e=>{update=e.detail;notify('A new version is ready in Pause.')});
 function awaken(){if(!unlocked){unlocked=true;sound.enable(audio)}}
 addEventListener('pointerdown',awaken,{once:true});addEventListener('keydown',awaken,{once:true});
-const names={bakery:'Share the cookies',greenhouse:'Grow a bean',library:'Find the paper sun',build:'Build the garden',home:'Decorate my room'};
+const names={market:'Pay for a toy',pier:'Feed the penguins',bakery:'Share the cookies',greenhouse:'Grow a bean',library:'Find the paper sun',build:'Build the garden',home:'Decorate my room'};
 const tasks={bakery:'Visit the bakery',greenhouse:'Visit the greenhouse',library:'Visit the library',build:'Build in the garden'};
 const ready=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 async function start(){
@@ -38,7 +39,7 @@ async function start(){
  const illuminate=lighting(renderer,scene,quality);
  const town=new T.Group();scene.add(town);
  const terrain={root:town,quality,obstacles:walls()};
- const animate=land(terrain);
+ const animate=land(terrain),sail=harbor(town);
  const doors={},buildings={};
  $('loader').textContent='Opening the village shops…';await ready();
  for(const [id,p] of Object.entries(places)){
@@ -183,8 +184,8 @@ async function start(){
    if(!indoors())return;
    if(w.lessons[id]?.done)w.lessons[id]={};
    const l=w.lessons[id]??={};
-   const key={bakery:'cookie',greenhouse:'plant',library:'story'}[id];
-   const subject={bakery:'math',greenhouse:'science',library:'english'}[id];
+   const key={market:'shop',pier:'penguin',bakery:'cookie',greenhouse:'plant',library:'story'}[id];
+   const subject={market:'math',pier:'math',bakery:'math',greenhouse:'science',library:'english'}[id];
    l.grade??=p.grades[subject];l.level??=levelFor(p,key,l.grade);
    setMode('lesson');$('notice').hidden=true;
    activity=lesson(id,{state:l,grade:l.grade,level:l.level,save,sound:sound.play,say:s=>sound.say(s,id==='library'?'narrator':'guide'),
@@ -208,7 +209,7 @@ async function start(){
    for(const [id,s] of Object.entries(places)){
     if(dist(pos,entry(s))<2.33)return actionButton('Enter '+s.name,()=>approach(id));
    }
-   if(dist(pos,{x:10.5,z:10.5})<4.6)return actionButton('Build here',()=>build());
+   if(dist(pos,{x:-12,z:9.5})<4.6)return actionButton('Build here',()=>build());
    context=null;$('context').hidden=true;
  }
  $('context').onclick=()=>context?.();
@@ -276,19 +277,39 @@ async function start(){
     button(label,()=>{sheet.close();fn()},box,label==='Play fetch'?'primary':'');
  }
  function travel(id){
-   sheet.close();leaveActivity();
+   sheet.close();leaveActivity();if(mode==='atlas')setMode('explore');
    if(opening){const door=doors[opening.id];if(door)door.rotation.y=0;opening=null}
    if(places[id])enter(id);
    else if(id==='build')build();
    else {outdoors();resetPets();stop();const park=id==='park';
-    pos.set(park?-4:0,0,park?10.2:7.25);dog.copy(pos);if(park)dog.z-=1.05;else dog.x+=1.05;
-    yaw=park?1.46:0;tilt=park?.28:.161;forceCam=true;hero.rotation.y=pup.rotation.y=Math.PI+yaw}
+    pos.set(park?4:0,0,park?10.2:7.25);dog.copy(pos);if(park)dog.z+=1.05;else dog.x+=1.05;
+    yaw=park?-1.46:0;tilt=park?.28:.161;forceCam=true;hero.rotation.y=pup.rotation.y=Math.PI+yaw}
+ }
+ const atlas=document.createElement('div'),pins=[];
+ atlas.id='atlas';document.body.append(atlas);
+ function pin(id,label,x,y,z){
+   const b=button(label,()=>travel(id),atlas);
+   pins.push([b,x,y,z]);
+ }
+ for(const [id,p] of Object.entries(places))pin(id,p.name,p.x,2.1,p.z);
+ pin('park','Play park',9,1.2,9);
+ pin('town','Town square',0,0,1.85);
+ pin('build','My land',-12,0,9);
+ const foot=document.createElement('footer');atlas.append(foot);
+ button('Back',()=>setMode('explore'),foot);
+ button('Places',directory,foot);
+ function directory(){
+   modal('Village places');
+   button('Town square',()=>travel('town'));
+   for(const [id,p] of Object.entries(places))button(p.name,()=>travel(id));
+   button('Play park',()=>travel('park'));
+   button('My land',()=>travel('build'));
+   link('Classic village & all activities','./classic.html');
  }
  function map(){
-   modal('Sunbeam Village');text('Choose a place to visit.');
-   for(const [id,label] of Object.entries({town:'Town square',home:'My home',bakery:'Bakery',greenhouse:'Greenhouse',library:'Library',park:'Playground',build:'Building garden'}))
-    button(label,()=>travel(id),box,nextStop(w)===id?'primary':'');
-   link('Classic village & all activities','./classic.html');
+   if(mode==='atlas'){setMode('explore');return}
+   if(indoors()||mode!=='explore')return directory();
+   setMode('atlas');camera(0);
  }
  function quest(){
    modal('Sunbeam Festival');
@@ -329,7 +350,7 @@ async function start(){
   },box,'primary');
   const h=w.history;
   text('Festival practice · '+h.length+' recent answers. Correct answers after hints or retries count as assisted. Practice alone does not certify mastery.');
-  for(const [id,title] of Object.entries({bakery:'Sharing cookies',greenhouse:'Growing beans',library:'Story clues'})){
+  for(const [id,title] of Object.entries({market:'Counting change',pier:'Sharing fish',bakery:'Sharing cookies',greenhouse:'Growing beans',library:'Story clues'})){
    const rows=h.filter(e=>e.id===id);
    if(!rows.length)continue;
    const guided=rows.filter(e=>e.correct&&e.assisted).length,solo=rows.filter(e=>e.correct&&!e.assisted).length;
@@ -340,7 +361,7 @@ async function start(){
  function pause(){
    modal('Take a break');
    button('Keep playing',()=>sheet.close(),box,'primary');
-   if(mode!=='explore')button('Leave activity',()=>{sheet.close();leaveActivity()});
+   if(mode==='atlas')button('Close map',()=>travel('town'));else if(mode!=='explore')button('Leave activity',()=>{sheet.close();leaveActivity()});
    if(indoors())button('Go outside',()=>{sheet.close();outdoors()});
    button(opt.dusk?'Sunny morning':'Golden sunset',()=>{opt.dusk=!opt.dusk;save();sheet.close()});
    button('Settings & progress',settings);
@@ -353,6 +374,7 @@ async function start(){
  $('build').onclick=()=>build(area==='home');
  $('audio').onclick=()=>{audio=!audio;sound.enable(audio);icon('audio',audio?'audio':'mute');opt.audio=audio;save();if(audio){if(mode==='lesson')activity.repeat?.();else sound.say('Hello, explorer! I am ready to play.')}notify(audio?'Sound on':'Sound off')};
  $('hint').onclick=()=>{
+   if(mode==='atlas'){notify('Tap a name to visit.');return}
    if(mode==='lesson'){
      const current=w.lessons[area];current.hints=(current.hints||0)+1;save();
      const h=activity.hint();if(h)notify(h,5000);
@@ -371,7 +393,7 @@ async function start(){
    return v;
  }
  function hit(x,y,ignore){
-   if(mode==='build')return null;
+   if(mode==='build'||mode==='atlas')return null;
    rays(x,y);
    const all=mode==='lesson'?[activity.root]:indoors()?[pup,interior]:[pup,town];
    for(const info of ray.intersectObjects(all)){
@@ -390,6 +412,7 @@ async function start(){
    zoom(s){if(mode==='explore')distance=clamp(distance+s,2.1,8)},
    jump(){if(t-jumpAt>.7&&mode==='explore')jumpAt=t},
    tap(a,x,y){
+    if(mode==='atlas')return;
     if(mode==='lesson'){if(a)activity.tap(a);return}
     const v=point(x,y);
     if(mode==='build'){if(v)activity.tap(v);return}
@@ -401,6 +424,7 @@ async function start(){
     if(v&&v.distanceTo(pos)<44)moveTo(v);
    },
    drag(a,x,y,dx,dy){
+    if(mode==='atlas')return;
     if(mode==='explore'){
      if(a==='pet'){if(petUntil<t+.8)playPet('brush');return}
      yaw-=dx*.005;tilt=clamp(tilt+dy*.004,first?-.99:-.08,first?1.13:.96);$('tips').hidden=true;
@@ -420,12 +444,15 @@ async function start(){
  function camera(dt){
    const aspect=innerWidth/innerHeight;
    let fov=clamp(51+Math.max(0,1.35-aspect)*20,50,72);
-   if(mode!=='explore'){
+   if(mode==='atlas'){
+     const d=Math.max(53,40/aspect);
+     at.set(0,0,3.3);eye.set(0,d*.79,3.3+d*.613);fov=47;cam.far=Math.max(150,d+65);
+   }else if(mode!=='explore'){
      const home=indoors();
      const span=home?4.65:10.3;
      const ang=home?(mode==='build'?.99:.73):1.13;
-     const z=home?-1.5:10.5;
-     const x=home?0:10.5;
+     const z=home?-1.5:9.5;
+     const x=home?0:-12;
      at.set(x,home?1.04:.32,z);
      const radius=Math.max(home?5.15:11.8,span/(2*Math.tan(fov*Math.PI/360)*aspect)+.66);
      eye.copy(at).add(V(0,radius*Math.sin(ang),radius*Math.cos(ang)));
@@ -455,6 +482,11 @@ async function start(){
    gaze.lerp(at,k);cam.position.lerp(eye,k);cam.lookAt(gaze);
    cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix();
    cam.updateMatrixWorld();forceCam=false;
+   if(mode==='atlas')for(const [b,x,y,z] of pins){
+     const point=V(x,y,z).project(cam);
+     b.style.left=clamp((1+point.x)*innerWidth/2,b.offsetWidth/2+3,innerWidth-b.offsetWidth/2-3)+'px';
+     b.style.top=clamp((1-point.y)*innerHeight/2,24,innerHeight-24)+'px';
+   }
  }
  function tick(dt){
    t+=dt;
@@ -491,9 +523,9 @@ async function start(){
     contextUI();sound.update(pos,moved>.01);
     const id=nextStop(w);
     badge.visible=!indoors()&&!!id;
-    if(badge.visible){const v=id==='build'?{x:10.5,z:10.5}:entry(places[id],1.05);badge.position.set(v.x,2.35+.13*Math.sin(3*t),v.z);badge.rotation.y=t*2}
+    if(badge.visible){const v=id==='build'?{x:-12,z:9.5}:entry(places[id],1.05);badge.position.set(v.x,2.35+.13*Math.sin(3*t),v.z);badge.rotation.y=t*2}
    }else{activity?.tick?.(t,dt);activity?.update?.(dt);sound.update(pos,false)}
-   camera(dt);if(!indoors()&&!p.reducedMotion)animate(t,dt);illuminate(cam,t,indoors(),opt.dusk);
+   camera(dt);if(!indoors()&&!p.reducedMotion){animate(t,dt);sail(t)}illuminate(cam,t,indoors(),opt.dusk);if(mode==='atlas')scene.fog.density=.003;
  }
  let scale=1,frames=0,total=0,rendered=0,serial=0,last=performance.now(),lock=null;
  const gl=renderer.getContext();
@@ -522,7 +554,12 @@ async function start(){
  }
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  addEventListener('resize',resize);resize();status();rebuild();setMode('explore');save();
- if(location.hash==='#qa')window.bqQA=()=>{
+ if(location.hash==='#qa'){
+   const access=Object.fromEntries(Object.entries(places).map(([id,p])=>{
+     const goal=entry(p),end=villageNav.path(pos,goal).at(-1);
+     return [id,!!end&&dist(end,goal)<.01];
+   }));
+   window.bqQA=()=>{
     const targets={};
     scene.updateMatrixWorld(true);
     const screen=v=>{const p=v.clone().project(cam);return {x:(1+p.x)*innerWidth/2,y:(1-p.y)*innerHeight/2}};
@@ -530,8 +567,9 @@ async function start(){
      const id=o.userData.action;if(!id||targets[id])return;
      const v=new T.Box3().setFromObject(o).getCenter(V());targets[id]=screen(v);
     });
-    return {mode,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(10.5,0,10.5)),door:screen(V(-5,1.3,-6.9))};
+    return {access,mode,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(-12,0,9.5)),door:screen(V(-11.9,1.3,1))};
  };
+ }
  addEventListener('pagehide',e=>{if(!e.persisted){sound.dispose();renderer.dispose()}});
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  addEventListener('storage',e=>{if(e.key===SAVE_KEY){warning=true;modal('Progress changed');text('Another tab saved your game. Reload to continue with the newest progress.');button('Reload',()=>location.reload())}});

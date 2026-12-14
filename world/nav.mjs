@@ -1,13 +1,15 @@
-export const bounds=[-17,17,-10,15],inside=[-3.55,3.55,-3.45,4.34];
+export const bounds=[-17,17,-10,15.6],inside=[-3.55,3.55,-3.45,4.34];
 export const places={
- bakery:{x:-5,z:-7,a:0,name:'Bakery',host:'Poppy',line:'Help me share the cookies fairly.'},
- greenhouse:{x:12,z:2,a:-Math.PI/2,name:'Greenhouse',host:'Sage',line:'Let’s grow festival plants together!'},
- library:{x:5,z:-7,a:0,name:'Library',host:'Bea',line:'Can you find our missing paper sun?'},
- home:{x:-12,z:2,a:Math.PI/2,name:'Home',host:'Finn',line:'Decorate your tiny dream room.'}
+ bakery:{x:-12,z:1,a:Math.PI/2,name:'Sunrise bakery',host:'Poppy',line:'Help me share the cookies fairly.'},
+ greenhouse:{x:11,z:-9,a:0,name:'Glasshouse lab',host:'Sage',line:'Let’s grow festival plants together!'},
+ library:{x:0,z:-9,a:0,name:'Harbor library',host:'Bea',line:'Can you find our missing paper sun?'},
+ home:{x:-11,z:-9,a:0,name:'Hill cottages',host:'Finn',line:'Decorate your tiny dream room.'},
+ market:{x:12,z:1,a:-Math.PI/2,name:'Pawprint market',host:'Nell',line:'Can you pay the exact price for a puppy toy?'},
+ pier:{x:-6,z:17,a:Math.PI,name:'Penguin pier',host:'Kai',line:'Let’s share lunch fairly with the penguins!'}
 };
 export function entry(p,n=1.7){return {x:p.x+Math.sin(p.a)*n,z:p.z+Math.cos(p.a)*n}}
 export function walls(){
- return Object.values(places).map(p=>({...entry(p,-2.65),w:p.a?7.1:8.4,d:p.a?8.4:7.1}));
+ return Object.values(places).map(p=>({...entry(p,-2.65),w:Math.abs(Math.sin(p.a))>.5?7.1:8.4,d:Math.abs(Math.sin(p.a))>.5?8.4:7.1}));
 }
 export function nav(rects,limits=bounds,r=.31){
  const [x0,x1,z0,z1]=limits;

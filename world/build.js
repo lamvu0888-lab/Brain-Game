@@ -7,7 +7,7 @@ const room=['Sofa','Bed','Plant','Bookcase','Desk','Chair','Puppy bed','Lamp'];
 function plan(home){
   return home
     ?{key:'roomPieces',kinds:room,rows:2,x:0,z:-1.5,y:.91,width:.77}
-    :{key:'villagePieces',kinds:village,rows:3,x:10.5,z:10.5,y:.02,width:2.1};
+    :{key:'villagePieces',kinds:village,rows:3,x:-12,z:9.5,y:.02,width:2.1};
 }
 function slotAt(p,board){
   if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return -1;

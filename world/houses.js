@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Four original storybook exteriors. Local coordinates face the viewer (+Z).
+// Original storybook exteriors. Local coordinates face the viewer (+Z).
 // Textures are painted at startup, with a seeded palette and no remote assets.
 const V=THREE.Vector3, PI=Math.PI, TAU=PI*2;
 const unit=new THREE.BoxGeometry(), planeGeo=new THREE.PlaneGeometry();
@@ -226,7 +226,7 @@ function chimney(p,x,y,z){
 
 
 function sign(p,id,label,y,width,frame,gold){
-  const hue={home:'#227977',bakery:'#903d42',greenhouse:'#146453',library:'#273765'}[id];
+  const hue={pier:'#215982',market:'#944028',home:'#227977',bakery:'#903d42',greenhouse:'#146453',library:'#273765'}[id];
   const m=surface('sign'+id,0xffffff,(c,r)=>{
     c.fillStyle=hue;c.fillRect(0,0,512,512);
     grain(c,r,720);
@@ -292,7 +292,11 @@ function shopfront(p,x,id,frame,cream,light){
       for(let i=0;i<4;i++){
         const x=(i-1.5)*.455;
         post(g,cream,x,y+.066,.24,.225,.056,1,10);
-        if(j===0){
+        if(id==='market'||id==='pier'){
+          const m=solid(id==='pier'?0x50b6c1:[0xfe6050,0x4cbd99,0xffbc46,0xcd78a9][i]);
+          oval(g,m,x,y+.214,.256,.181,.162,.15);
+          ring(g,cream,x,y+.214,.38,.089,.019);
+        }else if(j===0){
           oval(g,solid(0xbf5f21),x,y+.225,.25,.223,.154,.136);
           for(let n=-1;n<=1;n++)
             oval(g,solid(0xffba47),x+n*.093,y+.312,.314,.032,.055,.059,true).rotation.z=-.42;
@@ -304,7 +308,7 @@ function shopfront(p,x,id,frame,cream,light){
       }
     }
   }
-  awning(p,x,2.339,solid(id==='library'?0x4c738f:0xe55b44),light);
+  awning(p,x,2.339,solid(id==='market'?0x218c83:id==='pier'?0x346698:id==='library'?0x4c738f:0xf3a533),light);
 }
 function clock(p,y,z,trim,gold){
   const design=surface('hours',0xffffff,(c,r)=>{
@@ -403,7 +407,7 @@ function greenhouse(p,m){
   box(p,trim,0,1.61,.024,2.907,3.221,.076);
   door(p,solid(0x44a885),trim,cream,gold,'greenhouse');
   roundWindow(p,0,4.094,.141,.62,cream,glazing('warm'));
-  sign(p,'greenhouse','Greenhouse',3.088,3.963,trim,gold);
+  sign(p,'greenhouse','Glasshouse lab',3.088,3.963,trim,gold);
   for(let k=-3;k<=3;k++){
     post(p,gold,0,tall+1.99,k*.91-2.865,.041,.58);
     oval(p,gold,0,tall+2.287,k*.91-2.865,.082,.082,.082,true);
@@ -414,9 +418,11 @@ export function house(id){
   const p=new THREE.Group();
   p.name=id+' facade';
   const [roofTint,render,wood,doorTint,label] = ({
-    bakery:[0xde6036,0xffcb84,0x88412d,0x24807c,'Bakery'],
-    library:[0x405b8f,0xffe2ad,0x3f445f,0x98512f,'Library'],
-    home:[0xc2472b,0xffedc8,0x77412a,0x447dab,'Home'],
+    bakery:[0xde6036,0xffcb84,0x88412d,0x24807c,'Sunrise bakery'],
+    library:[0x405b8f,0xffe2ad,0x3f445f,0x98512f,'Harbor library'],
+    home:[0xc2472b,0xffedc8,0x77412a,0x447dab,'Hill cottages'],
+    pier:[0x34577a,0xd69e69,0x663d2d,0x196981,'Penguin pier'],
+    market:[0xb8463a,0xffb291,0x8e4839,0x3a9792,'Pawprint market'],
     greenhouse:[0x39ada2,0x9ed9b3,0x285d5b,0x338874,'Greenhouse']
   })[id];
   const r=seeded(343+doorTint),wall=stucco(render),trim=timber(wood),tile=roof(roofTint);
@@ -427,7 +433,7 @@ export function house(id){
     return p;
   }
   const library=id==='library',bakery=id==='bakery',home=id==='home';
-  const h=home?3.57:library?5.94:4.91,w=7.286,d=5.748;
+  const h=id==='pier'?3.61:id==='market'?4.11:home?3.57:library?5.94:4.91,w=7.286,d=5.748;
   box(p,wall,0,h*.5,-d*.5,w,h,d);
   for(const s of [1,-1]){
     const front=group(p,0,0,s>0?0:-d,s>0?0:PI);
@@ -484,7 +490,11 @@ export function house(id){
       box(p,trim,0,4.064,.065,2.538,.163,.118);
       for(let m of [-1,1])box(p,trim,m*.91,4.044,.095,.146,1.725,.145);
     } else {
-      roundWindow(dormer,0,h+.77,.095,.601,trim,glazing('warm'));
+      if(id==='market'){
+        oval(p,cream,0,4.46,.28,.94,.94,.14);
+        oval(p,trim,0,4.27,.43,.44,.32,.052);
+        for(let i of [-1,1])for(let j of [0,1])oval(p,trim,i*(.21+j*.32),4.87-.21*j,.43,.137,.19,.048).rotation.z=-i*.32;
+      }else roundWindow(dormer,0,h+.77,.095,.601,trim,glazing('warm'));
       flowerbox(dormer,0,h+.051,.228,1.289,r);
       for(let m of [-1,1])box(dormer,trim,m*.931,h+.371,.034,.131,.899,.162);
     }
@@ -510,7 +520,7 @@ export function house(id){
     plant(p,s*3.481,0,.343,r);
   }
   door(p,solid(doorTint),trim,cream,gold,id);
-  sign(p,id,label,home?2.977:3.023,home?1.722:library?3.056:2.718,trim,gold);
+  sign(p,id,label,home?2.977:3.023,home?3.17:3.85,trim,gold);
   if(bakery){
     for(const s of [-1,1]){
       const bun=group(p,s*.344,4.021,.218);

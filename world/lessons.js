@@ -393,11 +393,104 @@ export function lesson(id,api) {
     }
   }
 
-  paint={bakery,greenhouse:lab,library}[id];
+  function pier(){
+    s.size??=api.grade===1?2:api.grade>=3?4:3;
+    const total=3*s.size;
+    s.counts??=[0,0,0];
+    const left=total-s.counts.reduce((a,b)=>a+b,0);
+    const flock=[];
+    for(let i=0;i<3;i++){
+      const p=group(root,(i-1)*1.13,0,-.41,'bird:'+i);
+      cyl(p,0x96dcfa,0,.068,0,.51,.134);
+      cyl(p,0xf6fffc,0,.139,0,.475,.052);
+      const bird=group(p,0,.16,0);flock.push(bird);
+      const ink=0x203052;
+      ball(bird,ink,0,.46,0,.323,.45,.302);
+      ball(bird,cream,0,.432,.16,.267,.362,.173);
+      ball(bird,ink,0,.886,0,.36,.336,.329);
+      for(const side of [-1,1]){
+        ball(bird,cream,side*.117,.888,.195,.192,.221,.137);
+        ball(bird,ink,side*.127,.94,.323,.047,.06,.025);
+        ball(bird,0xffffff,side*.122,.966,.349,.015);
+        ball(bird,0xff9716,side*.15,.065,.111,.134,.071,.22);
+        ball(bird,ink,side*.329,.474,0,.093,.28,.111,side*.4);
+      }
+      ball(bird,0xffa229,0,.806,.332,.104,.053,.102);
+      for(let j=0;j<s.counts[i];j++)ball(p,gold,(j-(s.counts[i]-1)*.5)*.124,.201,.379,.058);
+    }
+    update=t=>flock.forEach((p,i)=>{p.rotation.z=Math.sin(t*2.9+i*1.25)*.074});
+    if(!left){
+      question('Penguin lunch',total+' fish shared equally among 3 penguins. How many did each eat?',
+        [s.size+1,s.size,s.size-1],1,'Count the gold markers on one ice floe.','division',()=>end(total+' ÷ 3 = '+s.size+' fish each!'));
+      return;
+    }
+    const fish=group(root,0,0,.665,'fish');
+    ball(fish,0x479ebb,0,.203,0,.39,.17,.19);
+    ball(fish,0xb8f4fa,0,.154,.071,.322,.114,.14);
+    ball(fish,blue,.357,.213,0,.16,.199,.062);
+    ball(fish,0x122b47,-.209,.316,.113,.042);
+    halo('fish',.454);
+    const title='Penguin pier',steps=[btn('Start over',()=>{s.counts=[0,0,0];refresh()})];
+    ui(title,'Share '+total+' fish equally. '+left+' left. Drag a fish to a penguin.',steps,'Tap the fish, then a penguin. Feed each one in turn.');
+    select=k=>{
+      if(k==='fish'){picked=k;fish.position.y=.25;api.ui(title,'Tap a hungry penguin.',steps);return}
+      if(!k?.startsWith('bird:')||picked!=='fish')return;
+      const next=transfer({plates:3,size:s.size,total},s.counts,+k.slice(5));
+      if(next===s.counts){api.ui(title,'This one is full. Try a different penguin.',steps);return}
+      s.counts=next;api.sound('collect');refresh();
+    };
+  }
+  function market(){
+    s.price??=api.grade===1?7:api.grade>=3?26:16;
+    s.paid??=[];
+    const total=s.paid.reduce((a,b)=>a+b,0);
+    const till=group(root,0,0,-.47,'till');
+    box(till,blue,0,.119,0,1.66,.238,.91);
+    box(till,0x234463,0,.25,0,1.54,.048,.77);
+    for(let j=0;j<s.paid.length;j++)cyl(till,gold,(j%5-2)*.275,.294+.037*Math.floor(j/5),0,.129,.045);
+    const toy=group(root,-1.37,0,-.43);
+    ball(toy,red,0,.379,0,.371);
+    ring(toy,cream,0,.379,0,.372).rotation.z=.5;
+    const buttons=[btn('Undo',()=>{s.paid.pop();refresh()})];
+    if(total===s.price){
+      const change=(s.price===7?10:s.price>25?30:20)-total;
+      question('Count the change','The ball costs '+total+'¢. If you give '+(total+change)+'¢, what change do you get?',
+        [change,change+2,change+1],0,'Count up from the price to the amount you gave.','change',()=>end((total+change)+'¢ minus '+total+'¢ leaves '+change+'¢. Good shopping!'));
+      return;
+    }
+    for(const [i,n] of [1,5,10].entries()){
+      const p=group(root,(i-1)*1.04,0,.6,'coin:'+n);
+      const c=[0xca6e3a,0xaabac4,0xe0e4f2][i];
+      for(let j=0;j<3;j++)cyl(p,c,0,.055+.072*j,0,.34,.07);
+      ring(p,cream,0,.24,0,.31);
+      // Raised digits on the face of each coin.
+      const digits=String(n);
+      for(let j=0;j<digits.length;j++){
+        const x=n===1?-.063:n===10?(j===0?-.204:.087):0;
+        for(const k of ({1:[2,5],5:[0,1,3,5,6],0:[0,1,2,4,5,6]})[digits[j]]){
+          const flat=k%3===0;
+          box(p,0x303347,x+(flat?0:k===2||k===5?.063:-.063),.25,flat?(k/3-1)*.131:k<3?-.065:.065,flat?.15:.03,.019,flat?.03:.15);
+        }
+      }
+    }
+    ui('Pawprint market','Ball price '+s.price+'¢. Paid '+total+'¢. Drag coins to the blue tray.',buttons,'Use 1¢, 5¢ and 10¢ coins. Tap a coin and then the tray.');
+    select=k=>{
+      if(k?.startsWith('coin:')){
+        for(const [key,o] of targets)if(key.startsWith('coin:'))o.position.y=key===k?.159:0;
+        picked=k;api.ui('Coin picked up','Tap the tray to pay '+k.slice(5)+'¢.',buttons);
+      }else if(k==='till'&&picked){
+        const n=+picked.slice(5);
+        if(total+n>s.price){api.ui('Try a smaller coin','You need '+(s.price-total)+'¢ more.',buttons);return}
+        s.paid.push(n);api.sound('collect');refresh();
+      }
+    };
+  }
+
+  paint={bakery,greenhouse:lab,library,market,pier}[id];
   if(!paint)throw new Error('Unknown tabletop activity');
   refresh();
   function movable(key){
-    return !answerPage&&((id==='bakery'&&(key==='chips'||key==='cookie'||(key?.startsWith('plate:')&&s.counts[+key.slice(-1)]>0)))||
+    return !answerPage&&((id==='market'&&key?.startsWith('coin:'))||(id==='pier'&&key==='fish')||(id==='bakery'&&(key==='chips'||key==='cookie'||(key?.startsWith('plate:')&&s.counts[+key.slice(-1)]>0)))||
       (id==='greenhouse'&&(key==='seed'||key==='water')));
   }
   function restore(){
@@ -417,7 +510,7 @@ export function lesson(id,api) {
   }
   function drop(key,target,point){
     restore();if(finished||!movable(key))return;
-    const choices=Array.from(targets.keys()).filter(k=>k!==key&&(k==='bowl'||k.startsWith('plate:')||k.startsWith('pot:')));
+    const choices=Array.from(targets.keys()).filter(k=>k!==key&&(k==='till'||k.startsWith('bird:')||k==='bowl'||k.startsWith('plate:')||k.startsWith('pot:')));
     if(!choices.includes(target)&&point){
       let best=.69;target=null;
       for(const k of choices){

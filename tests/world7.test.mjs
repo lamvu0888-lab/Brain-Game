@@ -92,3 +92,24 @@ test('7.0 library waits for story discoveries, narrates all pages and assesses u
  assert.equal(l.app.results.length,1);assert.equal(l.app.attempts.length,5);
  l.dispose();
 });
+
+test('Pawprint market prevents overpayment, supports undo and checks change',()=>{
+ const m=play('market');
+ m.drop('coin:10','till');m.drop('coin:10','till');
+ assert.deepEqual(m.app.state.paid,[10]);
+ m.button('Undo');
+ assert.deepEqual(m.app.state.paid,[]);
+ for(const n of [10,5,1]){m.tap('coin:'+n);m.tap('till')}
+ m.button(6);assert.equal(m.app.results.length,0);
+ m.button(4);assert.equal(m.app.results.length,1);
+ assert.deepEqual(m.app.attempts,[[false,'change'],[true,'change']]);
+});
+test('Penguin pier supports resuming a fair share and checks division',()=>{
+ const m=play('pier');
+ for(let i=0;i<4;i++)m.drop('fish','bird:0');
+ assert.deepEqual(m.app.state.counts,[3,0,0]);
+ const l=play('pier',structuredClone(m.app.state));
+ for(let i=0;i<6;i++){l.tap('fish');l.tap('bird:'+(i%2+1))}
+ assert.deepEqual(l.app.state.counts,[3,3,3]);
+ l.button(3);assert.equal(l.app.results.length,1);
+});

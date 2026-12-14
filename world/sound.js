@@ -2,7 +2,7 @@
 // voices identified as local are used, even when a connection is available.
 import {tale,checks} from './rules.mjs';
 
-const tracks={town:'music-sunny-harbor',home:'island-waltz',greenhouse:'music-meadow-parade',
+const tracks={market:'music-bakery-bounce',pier:'music-sunny-harbor',town:'music-sunny-harbor',home:'island-waltz',greenhouse:'music-meadow-parade',
   library:'music-lantern-library',bakery:'music-bakery-bounce'};
 const effects=new Set('tap success collect retry build feed water brush bath fetch step door purchase cook pizza-pickup pizza-place pizza-reward experiment bird wind pet-puppy'.split(' '));
 const clips=new Map([['Hello, explorer! I am ready to play.','sound5/greeting'],

@@ -55,3 +55,11 @@ body:not(.explore) nav{margin-left:auto}body:not(.explore) #hint{top:0;right:116
 #tips:hover{background:#142b40}
 #instruction:hover,#instruction:active{transform:none;text-decoration:underline}
 #lesson button#instruction{white-space:normal;font-size:inherit;line-height:inherit}
+body:not(.atlas) #atlas{display:none}
+#atlas{position:fixed;inset:0;pointer-events:none}
+#atlas>button{position:absolute;transform:translate(-50%,-50%);font-size:clamp(12px,1.5vw,18px);padding:6px 11px;min-height:37px;white-space:nowrap;background:#fff0cc;color:#522e18;border:2px solid #fff8de;box-shadow:0 3px 0 #91613b,0 5px 9px #39231e62}
+#atlas>button:active{background:#ffce65}
+#atlas footer{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));right:12px;display:flex;gap:7px}
+.atlas #notice{top:auto;bottom:12%}
+@media(max-width:560px),(max-height:520px){#atlas>button{padding:4px 6px;min-height:31px;font-size:12px}#atlas footer button{padding:6px 11px;min-height:36px}}
+@media(max-width:359px),(max-height:370px){#atlas>button{font-size:11px;padding:3px;min-height:29px}}

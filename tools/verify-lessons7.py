@@ -1,4 +1,4 @@
-"""Run the three Brain Quest 3D lessons using real Chromium inputs.
+"""Run the five Brain Quest 3D lessons using real Chromium inputs.
 
 Build the game first, then run `python tools/verify-lessons7.py` with
 Playwright installed. Set BQ_CHROMIUM_PATH to use a local Chromium executable
@@ -103,7 +103,7 @@ def drag(source, destination):
 
 def enter(place):
     click("#map")
-    click(page.locator("#contents button").filter(has_text=re.compile(place, re.I)))
+    click(page.get_by_role("button", name={"market":"Pawprint market", "pier":"Penguin pier", "bakery":"Sunrise bakery", "library":"Harbor library", "greenhouse":"Glasshouse lab"}[place],exact=True))
     click("#context")
     page.locator("#lesson").wait_for(state="visible")
     page.wait_for_timeout(680)
@@ -116,7 +116,8 @@ def completion(place):
     page.locator("#sheet[open]").wait_for(timeout=15000)
     result = status()["sheet"]
     log("Completed", place, result)
-    assert "You earned 10 stars!" in result, result
+    stars = 5 if place in ("market", "pier") else 10
+    assert f"You earned {stars} stars!" in result, result
     snap(place + "-complete")
     click(page.get_by_role("button", name="Continue exploring", exact=True))
     page.locator("#map").wait_for(state="visible")
@@ -195,16 +196,31 @@ def run():
     page.wait_for_function("()=>!!window.bqQA")
     page.locator("#map").wait_for(state="visible")
     log("Map loaded", VIEWPORT, "touch" if MOBILE else "mouse")
+    assert all(page.evaluate("Object.values(bqQA().access)"))
+    enter("market")
+    drag("coin:10", "till")
+    for value in [5, 1]:
+        tap(f"coin:{value}")
+        tap("till")
+    choice(4)
+    completion("market")
+    enter("pier")
+    drag("fish", "bird:0")
+    for i in range(1, 9):
+        tap("fish")
+        tap(f"bird:{i % 3}")
+    choice(3)
+    completion("pier")
     bakery()
     greenhouse()
     library()
     saved = page.evaluate("()=>JSON.parse(localStorage.getItem('bq-web-v4'))")
     (OUT / "saved.json").write_text(json.dumps(saved, indent=2, ensure_ascii=False), encoding="utf-8")
     profile = saved["profiles"][0]
-    assert profile["stars"] == 30, profile["stars"]
+    assert profile["stars"] == 40, profile["stars"]
     assert set(profile["sunbeam7"]["stops"]) == {"bakery", "greenhouse", "library"}
     assert not errors, errors
-    log("All checks passed. Persisted 30 stars.")
+    log("All checks passed. Persisted 40 stars.")
 
 
 if __name__ == "__main__":
