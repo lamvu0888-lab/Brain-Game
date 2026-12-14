@@ -80,3 +80,20 @@ body[data-page=arrival] .main-nav{display:none}.arrival4 [data-arrival-quiet]{ba
   .math-mission .topping-pot{justify-self:center;flex-direction:column;gap:1px;min-width:58px;
     margin:2px 0 8px;padding:4px 3px;font-size:.7rem;white-space:nowrap}
 }
+
+/* Keep both trips in reach on the village welcome card. */
+.island-welcome .village-trips{display:flex;flex-wrap:wrap;gap:10px;max-width:100%;position:relative;align-items:stretch}
+.rain-walk{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;min-height:50px;border-radius:17px;border:1.5px solid #c0cffb;border-bottom:4px solid #19284c;background:linear-gradient(125deg,#293d73,#544479);box-shadow:0 4px 12px #14223040;text-decoration:none;color:#fff7e4;font-size:1.02rem;font-weight:750;line-height:1.15}
+.rain-walk:hover{background:linear-gradient(125deg,#344f8d,#684e8e)}
+.rain-walk:focus-visible{outline-color:#ffe483;box-shadow:0 0 0 7px #1c3152}
+.rain-walk:active{translate:0 1px}
+.rain-walk svg{flex-shrink:0}
+@media(max-width:760px){
+ .village-trips .rain-walk{flex:1 1 220px;font-size:.96rem;justify-content:space-between}
+ .island-welcome .welcome-pet{top:5%;bottom:auto;right:3%;height:34%}
+ .village-trips .daily-launch{flex-basis:235px;min-width:0}
+}
+@media(min-width:761px) and (max-width:1000px){
+ .island-welcome .welcome-pet{height:43%;right:5%;top:5%;bottom:auto}
+ .island-welcome h1{max-width:min(23ch,68vw)}
+}
