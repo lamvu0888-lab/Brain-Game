@@ -2,10 +2,13 @@ import {defineConfig, devices} from '@playwright/test';
 
 const origin = 'http://127.0.0.1:4173';
 const chromiumPath = process.env.BQ_CHROMIUM_PATH;
+// These two profiles drive full WebGL playthroughs. A shared software GPU
+// can stall every page if three worlds render at once on the same runner.
+// The separate browser jobs still run in parallel.
 const projects = [
-  {name:'phone-chromium', use:{...devices['iPhone 13'],browserName:'chromium'}},
+  {name:'phone-chromium', workers:1, use:{...devices['iPhone 13'],browserName:'chromium'}},
   {name:'tablet-chromium', use:{...devices['iPad (gen 7)'],browserName:'chromium'}},
-  {name:'desktop-chromium',use:{...devices['Desktop Chrome'],viewport:{width:1280,height:820}}},
+  {name:'desktop-chromium', workers:1, use:{...devices['Desktop Chrome'],viewport:{width:1280,height:820}}},
   {name:'phone-webkit',use:{...devices['iPhone 13'],browserName:'webkit'}},
   {name:'tablet-webkit',use:{...devices['iPad (gen 7)'],browserName:'webkit'}},
 ];
