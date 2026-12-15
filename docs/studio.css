@@ -68,3 +68,12 @@ html.immersive body[data-world] #screen{display:none}
 #studio .stage-stick span{width:40px;height:40px;pointer-events:none;border-radius:50%;background:#fff9e3;box-shadow:inset 0 -4px #c6c6ad,0 2px 8px #2e324e52}
 #studio .stage-tools button:nth-child(2){color:#795312;background:#ffe791}
 @media(max-height:430px){#studio .stage-tools{display:flex;flex-direction:column;gap:3px;top:54%}#studio .stage-tools .stage-walk{font-size:12px}#studio .stage-stick{height:84px;width:84px;bottom:28%}}
+
+/* Keep the right-hand tools beside the page even on a short, wide phone. */
+@media(min-width:736px),(max-height:500px){
+ #studio .stage-dock{right:max(65px,calc(env(safe-area-inset-right) + 54px));left:max(65px,env(safe-area-inset-left))}
+ #studio:has(.stage-stick) .stage-dock{left:calc(max(12px,env(safe-area-inset-left)) + 106px)}
+}
+@media(max-width:735px) and (min-height:501px){
+ #studio:has(.stage-panel:not(:empty)) .stage-stick{bottom:46%}
+}

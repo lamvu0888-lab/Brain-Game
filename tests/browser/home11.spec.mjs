@@ -54,7 +54,9 @@ test('choose a panda, cycle, play a duet, make a picnic, and visit the reading g
  await page.touchscreen.tap(x,y);
  await page.locator('#sheet [data-original=gardenbook]').tap();
  const frame=page.frameLocator('#original-host iframe');
- await frame.locator('[data-film=begin]').waitFor();
+ await frame.locator('.stage-actions').getByRole('button',{name:'Open the book',exact:true}).waitFor();
+ await expect(frame.locator('.stage-touch')).toBeVisible();
+ await expect(frame.locator('.stage-prompt')).toContainText('garden gate');
  await shot('book');await frame.locator('[data-return-world]').first().tap();
  await page.locator('#original-host').waitFor({state:'detached'});
  expect((await snapshot()).location).toBe('hall');

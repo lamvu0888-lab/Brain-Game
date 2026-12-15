@@ -149,7 +149,7 @@ function interaction(s,model){
    if(limit===1)return model.book.pages[state.page].hotspot.discovery;
    if(id==='gardenbook')return count+' of 6 beds watered  ·  '+count*4+' buckets';
    if(state.page===1)return count+' in each basket  ·  '+(12-3*count)+' on the tray';
-   return count+' cookies for the new family  ·  '+(3-count)+' to share';
+   return count+(count===1?' cookie':' cookies')+' for the new family  ·  '+(3-count)+' to share';
  };
  s.note(message());
  s.tick(t=>{time=t});
@@ -651,7 +651,8 @@ function reading(s,model,events){
  const passage=root.querySelector('.film-prose').cloneNode(true);
  const words=passage.querySelectorAll('[data-offset]');
  passage.style.cssText='margin:0;text-align:left;font:500 clamp(16px,2.1vw,21px)/1.32 Georgia,serif;color:#263e38';
- const compact=s.portrait&&s.panel.ownerDocument.defaultView.innerHeight<685;
+ const win=s.panel.ownerDocument.defaultView;
+ const compact=s.portrait?win.innerHeight<685:win.innerWidth<720&&win.innerHeight<=450;
  if(s.portrait){
    s.panel.style.padding='7px 11px';
    s.panel.style.maxHeight=compact?'19dvh':'min(28dvh,179px)';

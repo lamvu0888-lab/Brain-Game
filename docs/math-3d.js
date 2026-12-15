@@ -174,7 +174,7 @@ function snackBar(s,o,m,act,change){
     }
     pack(s,tray,true,flying);
     s.label(g,names[i]+' · '+n,0,.25,.99*scale,cols>=4?1.48:1.77,.405,n===o.each?teal:dark,cream);
-    s.tap(g,()=>act('feed',i),names[i]+', '+n+' '+meal);
+    s.tap(g,()=>act('feed',i),names[i]+', '+n+' '+(!peng&&n===1?'cookie':meal));
   });
   const origin=s.group(null,0,0,2.775);
   s.box(origin,0,.15,0,2,.26,.82,peng?aqua:wood,.09);
@@ -355,7 +355,7 @@ function pizza(s,o,m,act,change){
 
 function garden(s,o,m,act,change){
   s.view(8.2,1.083,.3,0);
-  s.note(m.rows+' rows · '+m.columns+' across · '+m.rows*m.columns+' flowers');
+  s.note(m.rows+(m.rows===1?' row':' rows')+' · '+m.columns+' across · '+m.rows*m.columns+(m.rows*m.columns===1?' flower':' flowers'));
   const bed=s.group(null,-.5,0,-.48),spacing=min(1.1,5.48/m.columns,4.08/m.rows);
   const step=(field,amount)=>act(amount>0?'up':'down',null,field);
   s.box(bed,0,.091,0,5.85,.184,4.42,wood,.067);
@@ -421,7 +421,7 @@ function parcel(s,g,x,y,z,w,bare=false){
 function dock(s,o,m,act,change){
   s.view(8.5,.719,.93,0);
   const loose=o.stock-m.tray*o.each;
-  s.note(m.tray+' full crates · '+loose+' loose parcels');
+  s.note(m.tray+(m.tray===1?' full crate':' full crates')+' · '+loose+(loose===1?' loose parcel':' loose parcels'));
   const pier=s.group(null,-2.136,0,.312);
   s.box(null,3,.065,-.422,7.218,.112,6.29,0x50b6bf,.04);
   s.box(null,3,.114,2.79,7.218,.223,.165,honey,.038);
