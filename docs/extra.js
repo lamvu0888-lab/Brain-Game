@@ -1,3 +1,4 @@
+import {workshop3D} from './extra-3d.js';
 // Three visual workshops. All generators use the saved mission seed; every puzzle has a witness solution.
 function random(seed) {
   let state = Number(seed) >>> 0;
@@ -93,7 +94,7 @@ function makeExtra(kind,ctx) {
   function save(){ctx.save(structuredClone(state));}
   function update(msg=''){note=msg;ctx.sound('tap');save();draw();}
   function retry(msg){note=msg;draw();ctx.mistake(msg);}
-  function finish(why){if(done)return;done=true;note=why;draw();ctx.sound('win');wonTimer=setTimeout(()=>ctx.complete(why),380);}
+  function finish(why){if(done)return;done=true;note=why;draw();ctx.sound('win');wonTimer=setTimeout(()=>ctx.complete(why),ctx.stage?1050:380);}
   function treasure() {
     return `<div class="xe-parchment"><div class="xe-compass" aria-hidden="true">N<span>✦</span></div><div class="xe-chart" style="--side:${o.side}">${o.numbers.map((n,i)=>`<button type="button" data-xa="mark" data-n="${i}" aria-label="Walk to ${n}" aria-pressed="${i===state.marker}" class="xe-coordinate ${i===state.marker?'here':''} ${state.dug.includes(i)?'dug':''}">${i===state.marker?glyph(done?'gem':'flag'):''}<b>${n}</b></button>`).join('')}</div><div class="xe-waves" aria-hidden="true"></div></div><div class="xe-tools">${action('dig','Dig at '+o.numbers[state.marker])}</div>`;
   }
@@ -111,6 +112,7 @@ function makeExtra(kind,ctx) {
     return `<div class="xe-yard"><div class="xe-measure">${height} / ${o.target} m</div><div class="xe-tower">${state.stack.map(id=>block(o.parts[id],id,true)).reverse().join('')}<span class="xe-foundation"></span></div></div><div class="xe-rack">${o.parts.map(p=>`<button type="button" data-xa="floor" data-n="${p.id}" class="xe-part" ${state.stack.includes(p.id)?'disabled':''} aria-label="Place floor ${p.base} wide and ${p.height} meters tall">${block(p,p.id)}<b>${p.base} wide</b></button>`).join('')}</div><div class="xe-tools">${action('undo','Lift top floor',state.stack.length?'':'disabled')}${action('inspect','Open lookout')}</div>`;
   }
   function draw() {
+    ctx.stage?.draw(s=>workshop3D(s,{o,state,done,note,oriented,occupied:occupied(),placeTile}));
     root.innerHTML=`<section class="xe-game xe-${kind}"><p class="xe-prompt">${o.clue}</p>${kind==='treasure'?treasure():kind==='mosaic'?mosaic():tower()}<p role="status" class="xe-note">${note}</p></section>`;
   }
   function placeTile(x,y,id) {

@@ -1,3 +1,4 @@
+import {shareStage} from './stage.js';
 import {friends} from './friends.js';
 import {playGame} from './games.js';
 import {district} from './districts.js';
@@ -58,6 +59,9 @@ async function start(){
  const canvas=$('game'),renderer=new T.WebGLRenderer({canvas,antialias:quality!=='low',powerPreference:'high-performance'});
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.045,150);
  const illuminate=await lighting(renderer,scene,quality);
+ const studio=shareStage(renderer,scene,quality,()=>{resize();forceCam=true;renderer.shadowMap.needsUpdate=true});
+ window.mountLearningScene=ctx=>studio.mount(ctx);
+ window.mountLearningScene.aux=true;
  const town=new T.Group();scene.add(town);
  const terrain={root:town,quality,obstacles:walls()};
  const animate=land(terrain),{deck,tick:sail}=harbor(town);
@@ -146,6 +150,7 @@ async function start(){
    const outfit=p.outfit,uid=p.uid,previousPet=p.pet;
    embedded=true;
    const opened=launchOriginal(id,()=>{
+     studio.close();
      const latest=load(),profile=latest.profiles[latest.active];
      if(profile.uid!==uid){location.reload();return}
      // Keep object references held by a loaded region valid while refreshing

@@ -1,6 +1,7 @@
 import {cinemaBooks,chapterImage,readingModes,readingQuestions,supportWords,foregroundRegions} from './cinema4-data.js';
 import {icon,escapeText as escape} from './icons.js';
 import {petImage} from './pet-catalog.js';
+import {stageBook} from './cinema-3d.js';
 import {shuffled} from './reading-data.js';
 
 const button = (action,label,more='') => '<button type="button" data-film="'+action+'" '+more+'>'+label+'</button>';
@@ -38,14 +39,14 @@ function passage(text,glossary){
 function openBook(ctx,id){
   const book=cinemaBooks[id],questions=readingQuestions(id,ctx.grade,ctx.level),lastPage=chapterCount(book)-1,lastQuestion=questions.length-1;
   const raw=ctx.draft||{}, root=ctx.root;
-  let state={phase:['pages','quiz','review'].includes(raw.phase)?raw.phase:'cover',
+  let state={sceneSteps:book.pages.map((_,i)=>smallInt(raw.sceneSteps?.[i],0,12,0)),phase:['pages','quiz','review'].includes(raw.phase)?raw.phase:'cover',
     mode:readingModes.includes(raw.mode)?raw.mode:'Read to Me',
     page:smallInt(raw.page,0,lastPage,0),q:smallInt(raw.q,0,lastQuestion,0),
     solved:raw.solved===true,usedChapterAudio:raw.usedChapterAudio===true, written:String(raw.written??'').slice(0,100),
     order:Array.isArray(raw.order)?[...new Set(raw.order.filter(n=>Number.isInteger(n)&&n>=0&&n<3))]:[],
     evidence:Array.isArray(raw.evidence)?raw.evidence.slice(0,questions.length):[],
     mistakes:smallInt(raw.mistakes,0,999,0),assisted:raw.assisted===true};
-  let alive=true,speechTicket=0,helpCue='',bankOpen=false;
+  let scenery,alive=true,speechTicket=0,helpCue='',bankOpen=false;
   const save = patch=>{Object.assign(state,patch);ctx.save({...state})};
   const q=()=>questions[state.q];
   const page=()=>book.pages[state.page];
@@ -54,6 +55,7 @@ function openBook(ctx,id){
     helpCue=text;
     const box=root.querySelector('.film-note');
     if(box)box.textContent=text;
+    scenery?.note(text);
   };
   function readChapter(force=false) {
     if(state.mode==='Read by Myself'&&!force)return;
@@ -61,6 +63,7 @@ function openBook(ctx,id){
     const ticket=++speechTicket,span=root.querySelector('.film-prose');
     ctx.say(page().text,(at,len)=>{
       if(!alive||ticket!==speechTicket||state.mode!=='Read Along'||!span?.isConnected)return;
+      scenery?.highlight(at,len);
       for(const t of span.querySelectorAll('[data-offset]')){
         const a=Number(t.dataset.offset);
         t.classList.toggle('speaking',a<at+(len||1)&&a+t.textContent.length>at);
@@ -112,7 +115,11 @@ function openBook(ctx,id){
     const item=q();
     return '<div class="film-assessment"><div class="film-small-cover"><img src="'+chapterImage(id,3)+'" alt=""><div><small>'+escape(book.title)+'</small><strong>Story journal</strong></div></div><div class="film-panel"><div class="film-byline"><small>Question '+(state.q+1)+' of '+questions.length+'</small>'+button('listen',icon('sound',18),'class="film-listen" aria-label="Read the question aloud"')+'</div><h2 tabindex="-1" data-film-heading>'+escape(item.prompt)+'</h2>'+(state.solved?'<div class="film-insight"><strong>That fits the story.</strong><p>'+escape(item.why)+'</p></div>'+button('advance',(state.q===lastQuestion?'Close my journal':'Next question')+' '+icon('arrow',17),'class="film-main"'):questionControls(item)+'<p class="film-note" role="status" aria-live="polite">'+escape(helpCue)+'</p>'+button('review',icon('book',17)+' Look back at the story','class="film-quiet"'))+'</div></div>';
   }
-  function draw(){root.innerHTML='<section class="film-reader">'+(state.phase==='cover'?cover():state.phase==='quiz'?quiz():pages())+'</section>'}
+  function draw(){root.innerHTML='<section class="film-reader">'+(state.phase==='cover'?cover():state.phase==='quiz'?quiz():pages())+'</section>';
+    ctx.stage?.draw(s=>{
+      scenery=stageBook(s,{id,book,state,questions,root,save,helpCue,readingModes});
+    });
+  }
   function assess(value) {
     if(state.phase!=='quiz'||state.solved)return;
     if(!checkResponse(q(),value)){
@@ -165,7 +172,7 @@ function openBook(ctx,id){
   }
   function input(e){if(e.target.id==='film-response')save({written:e.target.value.slice(0,100)})}
   function submit(e){if(!e.target.matches('.film-written'))return;e.preventDefault();const text=e.target.querySelector('input').value;if(text.trim())assess(text);else onNote('Write an answer first.')}
-  ctx.hint(()=>state.phase==='quiz'?'Try looking back at “'+book.pages[q().page].name+'.”':state.phase==='cover'?'Choose how you want to read, then open the book.':'Look for the little compass on the picture to discover more.');
+  ctx.hint(()=>state.phase==='quiz'?'Try looking back at “'+book.pages[q().page].name+'.”':state.phase==='cover'?'Choose how you want to read, then open the book.':ctx.stage?'Try touching the objects near the golden star.':'Look for the little compass on the picture to discover more.');
   root.addEventListener('pointermove',parallax,{passive:true});root.addEventListener('click',activate);root.addEventListener('input',input);root.addEventListener('submit',submit);draw();
   return ()=>{alive=false;stop();root.removeEventListener('pointermove',parallax);root.removeEventListener('click',activate);root.removeEventListener('input',input);root.removeEventListener('submit',submit)};
 }

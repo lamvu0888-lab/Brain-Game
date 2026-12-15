@@ -161,3 +161,8 @@ body.play[data-field] #playpad{left:132px;right:min(132px,6vw)}
 .dialogue:before{width:72px;height:72px}
 .guide .islands small{margin-top:-3px}
 @media(max-height:440px) and (max-width:620px){#journey{top:103px;gap:5px}#journey button{width:49px;font-size:10px}}
+/* In a learning scene the existing WebGL canvas continues behind the input layer. */
+body.in-studio :is(#hud,#restore){visibility:hidden}
+body.in-studio #original-host.on-stage{margin:0;width:100%;height:100%;max-height:none;max-width:none;inset:0;border:0;border-radius:0;box-shadow:none;background:transparent}
+body.in-studio #original-host.on-stage::backdrop,body.in-studio #original-host.on-stage iframe{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+#contents .guide .atlas-nine{background:linear-gradient(100deg,#166854 25%,#205b5199),url(assets/island.webp) center 65%/cover;color:white;letter-spacing:.01em;box-shadow:0 3px 0 #133c39}

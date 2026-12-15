@@ -1,3 +1,4 @@
+import {expedition} from './science-3d.js';
 /* A small museum expedition and water-cycle model. Diagrams are drawn for this game. */
 import {fieldMystery} from './field-mysteries.mjs';
 const svg=(body,label)=>'<svg class="lab-illustration" viewBox="0 0 680 300" role="img" aria-label="'+label+'">'+body+'</svg>';
@@ -144,9 +145,19 @@ export function fieldLab(kind,ctx){
  function draw(){
   const title=s.p===0?question:s.p===2?(fossil?'Your fossil is on display.':'Rain returns to the lake.'):fossil?(s.bones.length<3?'Brush the three marked sites in the rock.':'Assemble the fish for the museum display.'):(s.day===0?'Touch the sun to warm the lake.':s.day===1?'Cool the rising moist air.':'Grow cloud droplets until they can fall.');
   root.innerHTML='<section class="bq-lab" data-lab="'+kind+'"><div class="lab-status"><span>'+['Make a prediction','Run your investigation','In your notebook'][s.p]+'</span></div><div class="lab-picture">'+(fossil?quarry(s,ctx.seed):lake(s.day))+'</div><div class="lab-copy"><h3>'+title+'</h3><div class="lab-field-tools">'+tools()+'</div><p role="status">'+s.msg+'</p>'+evidenceTools()+(!fossil?'<p class="lab-model">This model follows a single parcel of moist air. Its condensation temperature depends on how much water vapor it holds.</p>':'')+'</div></section>';
+  stage(title);
+ }
+ function stage(title=root.querySelector('h3').textContent){
+  ctx.stage?.draw(view=>expedition(view,kind,s,{title,labels,parts,mystery,shuffled,run,
+    cool(value){
+      const slider=root.querySelector('[data-field-dial]');if(!slider)return;
+      slider.value=String(value);input({target:slider});
+    }
+  }));
  }
  function click(e){const item=e.target.closest('[data-field-action]');if(item&&root.contains(item))run(item.dataset.fieldAction,item.dataset.value)}
- function input(e){if(e.target.matches('[data-field-dial]')){s.cool=Number(e.target.value);root.querySelector('.lab-value').textContent=s.cool+' °C';store()}}
+ function input(e){if(e.target.matches('[data-field-dial]')){s.cool=Number(e.target.value);root.querySelector('.lab-value').textContent=s.cool+' °C';store();stage()}}
  root.addEventListener('click',click);root.addEventListener('input',input);draw();
+ if(ctx.stage&&!s.p)ctx.say(question);
  return ()=>{root.removeEventListener('click',click);root.removeEventListener('input',input)};
 }

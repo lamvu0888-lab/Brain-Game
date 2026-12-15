@@ -1,4 +1,4 @@
-# Brain Quest 8.0 · Sunbeam Village
+# Brain Quest 9.0 · Sunbeam Village
 
 **Web release · December 14, 2026**
 
@@ -6,7 +6,23 @@
 
 The town square is the new web start page. The previous 2D village, activities, learning reports, daily plans, pets and backup tools remain available. There are no purchases, ads, subscriptions, external speech services or new accounts. This release does not rebuild an installed native app.
 
-## Living Village · 8.0
+## Learning in 3D · 9.0
+
+Go to **Learn → 3D learning map**. Tap an island to find a lesson, choose **Try a job** for one of 12 themed sets, or pick **Village festival** for a seven-stop adventure. If a trip is already saved, **Resume adventure** keeps it in place. The subject list still leads directly to each activity.
+
+- At Happy Farm, pick fruit from the tree, give Owl a share when asked and deliver the basket. At the harbor, fill crates or share fish. In the lab, predict what will happen, work with the equipment and explain the result.
+- At Story Castle, choose **Read to Me**, **Read Along** or **Read by Myself**. Tap objects in the scene or use **Explore**. Tap highlighted words for help. The five books have 20 chapters and 27 original comprehension questions.
+- Drag open space to look around, pinch to zoom, or use the compass to recenter. **Walk** lets you move around the front of the scene with a stick or WASD. **Table** restores the full view. The light bulb gives a hint and the speaker reads the task.
+- **More controls → Illustrated view** switches the current task to its original layout. **Play in 3D** switches back. **Village** returns to town. Classic remains available on the same site.
+- The 36 activities and five books share the existing profile, journal, question seeds, hints, rewards and bookmarks. Use the same device, browser and site. To move devices, use the parent backup and restore tools. Clearing website data can erase local progress.
+
+### What changed for developers
+
+The village renderer also draws the learning scenes. The existing controllers in the embedded game own the answers, progression and saved data. The new subject modules project those controllers into Three.js. The map reads existing completion records. Job groups link activities, and the festival uses the existing saved trip format. Lessons use bounded sets with 17 shared locations. Reading text and accessible buttons are still HTML. Some tasks use taps and spoken prompts, while others support dragging and manipulating objects directly.
+
+Local checks included all 41 rendered entry scenes, touch walkthroughs in WebKit, Chromium WebGL story interactions, original grading and generator tests, and the offline manifest. Browser tests used emulation and software rendering. Physical iPhone and iPad performance was not measured. For rollback to 8.0, revert the 9.0 release on main and republish the built site from [299987b](https://github.com/lamvu0888-lab/Brain-Game/commit/299987b927bf598debbe51a48cc19d991dc515e9). Keep the browser data.
+
+## Earlier release · Living Village 8.0
 
 ### First things to try
 
@@ -117,7 +133,7 @@ python tools/verify-lessons7.py
 MOBILE=1 python tools/verify-lessons7.py
 ```
 
-GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 368 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
+GitHub Pages serves `main/docs` at the original origin. Commit the generated `docs/quest7.js` and `docs/sw.js` with the source changes. The worker caches the 375 resources under a content revision and keeps the current installation active until an update is accepted or its tabs close. Never publish test output or local profiles.
 
 For immediate fallback, open `classic.html`. For a full deployment rollback, revert the Sunbeam release commit with `git revert` and publish the resulting commit on main. The pre-release tree is available at [df40450](https://github.com/lamvu0888-lab/Brain-Game/commit/df40450320a06051209111b736e3c60cd569087f). There is no need to force-push or clear saved data.
 
@@ -151,4 +167,4 @@ Graphics settings cap pixel budgets at approximately 0.6, 1.15 and 1.94 megapixe
 
 ## Scope
 
-Destinations load individually through the map. The lake and forest share a continuous crossing. The other districts are small play areas with projects and activity stops. The town has six main interiors, a bounded sailing area and two miniature building grids. Garden buildings remain decorations. The 41 original games and books use their illustrated interfaces within the world. Selected lessons, trips, pet actions and friend games use 3D object interactions. Audio includes synthesized character performances and local browser speech, with text available for silent play. This is a web update. It leaves the native app package unchanged.
+Destinations load individually through the map. The lake and forest share a continuous crossing. The other districts are small play areas with projects and activity stops. The town has six main interiors, a bounded sailing area and two miniature building grids. Garden buildings remain decorations. The 41 original games and books open as interactive 3D scenes. Illustrated layouts remain available. Audio includes synthesized character performances and local browser speech, with text available for silent play. This is a web update. It leaves the native app package unchanged.

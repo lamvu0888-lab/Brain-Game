@@ -1,3 +1,4 @@
+import {scienceLab} from './science-3d.js';
 import {dragTo} from './touch5.js';
 import {fieldLab} from './field-labs.js';
 import {labOrder, phase, planets, growth, shadowWidth} from './science-model.mjs';
@@ -110,11 +111,12 @@ function makeLab(kind,ctx){
  function dial(key,min,max,step,label,value,unit,ends){
   return '<div class="lab-dial"><label>'+label+' <output class="lab-value">'+value+unit+'</output></label><input type="range" aria-label="'+safe(label)+'" data-lab-dial="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"><div class="lab-ends"><span>'+ends[0]+'</span><span>'+ends[1]+'</span></div></div>';
  }
+ const meals=()=>seedShuffle(['Seagrass','Insects','Beetles'].filter(a=>a===o.food).concat(o.food==='Seagrass'?['Pine cones','Grass seeds']:['Seagrass','Acorns']),ctx.seed);
  function controls(){
   if(s.stage===0)return options('predict',seedShuffle(l.choices,ctx.seed));
   if(s.stage===2)return '<div class="lab-options">'+(kind==='plant'?button('compare',s.twin?'Restore original trial':'Try supplying both trays'):'')+button('log','Save discovery',{strong:true})+'</div>';
   switch(kind){
-  case 'animal':return s.home?options('meal',seedShuffle(['Seagrass','Insects','Beetles'].filter(a=>a===o.food).concat(o.food==='Seagrass'?['Pine cones','Grass seeds']:['Seagrass','Acorns']),ctx.seed)):options('home',habitats);
+  case 'animal':return s.home?options('meal',meals()):options('home',habitats);
   case 'plant':return '<div class="lab-options">'+button('plant','Plant both seedlings',{disabled:s.planted})+button('supply',o.factor==='water'?'Water the control':'Light the control',{disabled:!s.planted||s.supplied})+button('day','Grow one day',{strong:true,disabled:!s.supplied})+'</div><div class="lab-measure">Day '+s.day+' / 3'+divider+'Deprived '+growth(s.day,false)+' cm'+divider+'Control '+growth(s.day,true)+' cm</div>';
   case 'water':return dial('temp',-20,120,5,'Water bath',s.temp,' °C',['Cool','Heat'])+button('test','Record this temperature',{strong:true});
   case 'magnet':return dial('distance',0,100,1,'Magnet position',s.distance,'',['Far away','Close to sample'])+button('test','Record observation',{strong:true});
@@ -134,13 +136,23 @@ function makeLab(kind,ctx){
     (s.stage===2?'<p>'+safe(l.success)+'</p><p class="lab-note">'+(tryAgain?'Your evidence changed your first prediction. Scientists do that too.':'Your observation matched your prediction.')+'</p>':'')+controls()+
     (s.stage===1&&s.message?'<p role="status" class="lab-note">'+safe(s.message)+'</p>':'')+
     (extra?'<p class="lab-model">'+extra+'</p>':'')+'</div></section>';
+   stage();
+ }
+ function stage(){
+   ctx.stage?.draw(view=>scienceLab(view,kind,s,o,l,{
+     act,choices:seedShuffle(l.choices,ctx.seed),meals:meals(),route:kind==='space'?seedShuffle(o.route,ctx.seed+5):[],
+     dial(value){
+       const slider=root.querySelector('.lab-dial input');if(!slider)return;
+       slider.value=String(value);adjust({target:slider});
+     }
+   }));
  }
  function handle(e){const target=e.target.closest('[data-lab-action]');if(target&&root.contains(target))act(target.dataset.labAction,target.dataset.value)}
  function adjust(e){
   const slider=e.target;if(!slider.dataset.labDial||s.stage!==1)return;
   const key=slider.dataset.labDial;s[key]=Number(slider.value);
   root.querySelector('.lab-value').textContent=s[key]+(key==='temp'?' °C':'');
-  root.querySelector('.lab-picture').innerHTML=illustration();commit();
+  root.querySelector('.lab-picture').innerHTML=illustration();commit();stage();
  }
  function position(e){
   const svg=root.querySelector('.lab-illustration'),point=svg?.createSVGPoint(),transform=svg?.getScreenCTM();
@@ -183,6 +195,7 @@ function makeLab(kind,ctx){
  const listeners={click:handle,input:adjust,pointerdown:startDrag,pointermove:drag,pointerup:endDrag,pointercancel:endDrag};
  for(const [event,fn] of Object.entries(listeners))root.addEventListener(event,fn);
  ctx.hint(()=>l.hint);render();
+ if(ctx.stage)speak(s.stage===0?l.question:s.stage===1?l.goal:s.message);
  return ()=>{detach();for(const [event,fn] of Object.entries(listeners))root.removeEventListener(event,fn)};
 
 }

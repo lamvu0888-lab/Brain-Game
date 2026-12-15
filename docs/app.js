@@ -1,3 +1,4 @@
+import {mapScene,rewardScene,festival} from './atlas9.js';
 import {renderWorld} from './world.js';
 import {SAVE_KEY,saveIssue,load,persist,newRound,finishRound,chooseRoute} from './journal.js';
 import {renderCommunity} from './community.js';
@@ -193,7 +194,24 @@ function missionArt(id){
  return imageFor(covers[missions[id].place]);
 }
 function listItem(id){const m=missions[id];return '<button class="list-item" data-game="'+id+'"><img loading="lazy" alt="" src="'+missionArt(id)+'"><span class="list-info">'+m.title+'<small>'+m.invite+'</small></span>'+icon('chevron',16)+'</button>'}
+function auxiliary(title){
+ const stage=parent.mountLearningScene({root:main,profile:child(),id:page,title,aux:true,sound:audio.sound});
+ if(stage)cleanup=stage.destroy;
+ return stage;
+}
 function gallery(){
+ if(embedded&&requestId==='gallery'&&parent.mountLearningScene?.aux){
+   reset('directory');
+   const stage=auxiliary('Adventure islands');
+   if(stage){
+    mapScene(stage,child(),begin,()=>{
+     const p=child();
+     if(!validRoute(p))p.route={uid:'festival-'+Date.now(),index:0,ids:[...festival],title:'Village festival',intro:'Let’s gather food, build a bridge and light up the festival!',end:'Everyone made it to the village festival!'};
+     startAdventure();
+    });
+    return;
+   }
+ }
  reset('directory');main.innerHTML=bar()+'<h1>Mission board</h1><div class="filter-row">'+['all','math','science','english','logic'].map(k=>'<button data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+(subjectLabel[k]||'All')+'</button>').join('')+'</div><div class="mission-list new-gallery">'+Object.keys(missions).filter(id=>games[id]&&(filter==='all'||missions[id].subject===filter)).map(listItem).join('')+'</div>';
  bindBack();bindGames();main.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;gallery()});
 }
@@ -247,10 +265,14 @@ function mission(){
  main.querySelector('#stop-speech').onclick=audio.cancel;
  games[r.id]().then(render=>{
    if(!valid())return;
-   const unmount=render(ctx);if(valid()&&typeof unmount==='function')cleanup=unmount;
+   if(embedded&&parent.mountLearningScene)ctx.stage=parent.mountLearningScene(ctx);
+   let unmount;
+   cleanup=()=>{try{if(typeof unmount==='function')unmount()}finally{ctx.stage?.destroy()}};
+   unmount=render(ctx);
    if(valid()&&last===m.invite)speak(m.invite);
  }).catch(error=>{
    if(!valid())return;
+   ctx.stage?.destroy();
    console.error('Unable to open scene',r.id,error);
    ctx.root.innerHTML='<p>This scene could not open. Your progress is saved.</p><button data-retry-scene>Open again</button>';
    ctx.root.querySelector('[data-retry-scene]').onclick=mission;
@@ -265,7 +287,11 @@ function result(fresh=false){
  if(last){settle()} // Arriving at the ending completes the itinerary once, even if the child closes the game.
  main.querySelector('#continue-mission').onclick=()=>{if(r.schedule)return dailyPage(r.schedule.weekly?'week':'day');if(trip&&!last){trip.index++;save();startAdventure()}else if(embedded)returnToList();else home()};
  if(embedded){main.querySelector('#visit-island').remove()}else main.querySelector('#visit-island').onclick=villagePage;main.querySelector('#visit-store').onclick=()=>petPage('shop');
- if(fresh){if(!pizzaReward)audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
+ if(embedded&&parent.mountLearningScene?.aux){
+   const stage=auxiliary(main.querySelector('.completion h1').textContent);
+   if(stage)rewardScene(stage,p,r,main,!!(last||r.project?.completedDaily||r.project?.completedWeekly));
+ }
+ if(fresh){if(!pizzaReward)audio.sound('success');if(p.audio5?.auto!==false)audio.say(last?trip.end:r.why);if(!document.documentElement.classList.contains('immersive')&&!p.reducedMotion&&!matchMedia('(prefers-reduced-motion:reduce)').matches)starFlight()}
 }
 function starFlight(){
  const a=main.querySelector('.award')?.getBoundingClientRect(),b=mast.querySelector('.stars')?.getBoundingClientRect();if(!a||!b)return;
@@ -287,7 +313,7 @@ function leaveWorldLesson(){
 }
 function worldHeader(){
  const p=child(),enabled=p.voice&&!silent();
- mast.innerHTML='<div class="mast-inner"><button class="back-btn" data-return-world>'+icon('back',18)+' Back to 3D</button><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',19)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice aria-label="'+(enabled?'Mute narration':'Enable narration')+'">'+icon(enabled?'sound':'mute')+'</button></div></div>';
+ mast.innerHTML='<div class="mast-inner"><button class="back-btn" data-return-world>'+icon('back',18)+' '+(parent.mountLearningScene&&['directory','result','mission'].includes(page)?'Village':'Back to 3D')+'</button><div class="stats"><span class="stars" aria-label="'+p.stars+' stars">'+icon('star',19)+'<b>'+p.stars+'</b></span><button class="soundbtn" data-voice aria-label="'+(enabled?'Mute narration':'Enable narration')+'">'+icon(enabled?'sound':'mute')+'</button></div></div>';
  mast.querySelector('[data-return-world]').onclick=leaveWorldLesson;
  mast.querySelector('[data-voice]').onclick=()=>{
    if(p.sunbeam7?.settings)p.sunbeam7.settings.audio=!enabled;

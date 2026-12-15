@@ -1,3 +1,5 @@
+import {supplies3D,keyboard} from './extra-3d.js';
+
 const A='./assets/supplies4/';
 const sprite=(name,alt='')=>`<img src="${A}${name}.webp" alt="${alt}" draggable="false">`;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,Math.floor(Number(n)||0)));
@@ -23,7 +25,7 @@ export function suppliesGame(ctx) {
   const q=supplyOrder(ctx),d=ctx.draft||{};
   const loads=Array.from({length:q.groups},(_,i)=>clamp(d.loads?.[i],0,q.total));
   let stage=(d.stage===1&&loads.every(n=>n===q.each))?1:0, moved=clamp(d.moved,0,q.share?q.change:q.total), entry=String(d.entry||'').replace(/\D/g,'').slice(0,4);
-  let drag=null, ghost=null, landing=-1;
+  let drag=null, ghost=null, landing=-1, returning=false;
   const root=ctx.root, sum=()=>loads.reduce((a,b)=>a+b,0);
   const save=()=>ctx.save({loads:loads.slice(),stage,moved,entry});
   const cleanupDrag=()=>{ghost?.remove();ghost=null;drag=null;landing=-1;};
@@ -88,6 +90,10 @@ export function suppliesGame(ctx) {
       const replacement=[...root.querySelectorAll('button:not(:disabled)')].find(button=>button.dataset[key]===value);
       (replacement||root.querySelector(stage?'[data-pack-object]':'[data-source]'))?.focus({preventScroll:true});
     }
+    if(!loads.some(Boolean))returning=false;
+    ctx.stage?.draw(s=>supplies3D(s,{q,stage,loads,moved,flash,left,available,returning,
+      toggle(){returning=!returning;draw()}
+    }));
   }
   function down(e){
     if(stage||!e.target.closest('[data-source]')||sum()>=q.total)return;
@@ -103,5 +109,6 @@ export function suppliesGame(ctx) {
   function end(e){if(!drag||drag.id!==e.pointerId)return;const i=landing;cleanupDrag();if(i>=0)add(i);}
   root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);root.addEventListener('pointerup',end);root.addEventListener('pointercancel',cleanupDrag);
   draw();ctx.say(q.prompt);
-  return ()=>{cleanupDrag();root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',cleanupDrag);};
+  const unbind=keyboard(ctx);
+  return ()=>{unbind?.();cleanupDrag();root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',cleanupDrag);};
 }

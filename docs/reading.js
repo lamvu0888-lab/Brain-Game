@@ -1,18 +1,35 @@
+import {readingStage} from './reading-3d.js';
 import {art} from './reading-art.js';
 import {shuffled, wordFor, sentenceFor, bookTitles, caseFor, chapters, questions, directions, robotBoard, move} from './reading-data.js';
 
 const button=(act,label,style='',attrs='')=>`<button type="button" class="rd-btn ${style}" data-rd="${act}" ${attrs}>${label}</button>`;
 const safeGrade=g=>Math.max(1,Math.min(5,Math.floor(g)||2));
-function stage(ctx,defaults,render,action) {
+function stage(ctx,defaults,render,action,details) {
   const root=ctx.root;
   let state={...defaults,...(ctx.draft||{})}, stopped=false, timer, dragged=null, tapSuppressed=0;
   const save=patch=>{Object.assign(state,patch);ctx.save({...state})};
-  const draw=()=>{if(!stopped)root.innerHTML='<section class="rd-stage">'+render(state)+'</section>'};
+  // Both views dispatch the same lesson commands. Only this controller owns
+  // the seeded questions, answers, timers and draft saved to the journal.
+  let scene,last;
+  const choose=(key,drop)=>{
+    const target=root.querySelector('[data-rd="'+key+'"]');
+    if(stopped||!target||target.disabled)return;
+    last=key;
+    action(key,target,controls,drop);
+  };
+  const draw=()=>{
+    if(stopped)return;
+    root.innerHTML='<section class="rd-stage">'+render(state)+'</section>';
+    ctx.stage?.draw(s=>{
+      scene=readingStage(s,{id:ctx.id,state,root,choose,last,...details()});
+      last=null;
+    });
+  };
   const controls={
-    root,save,draw,state,done:text=>{if(!stopped){stopped=true;clearTimeout(timer);ctx.complete(text)}},
+    root,save,draw,state,animate:(...args)=>scene?.animate?.(...args),highlight:(...args)=>scene?.highlight?.(...args),done:text=>{if(!stopped){stopped=true;clearTimeout(timer);ctx.complete(text)}},
     later:(fn,ms)=>{clearTimeout(timer);timer=setTimeout(()=>{if(!stopped)fn()},ms)},
     cancel:()=>clearTimeout(timer),
-    announce:text=>{const out=root.querySelector('[data-note]');if(out)out.textContent=text},
+    announce:text=>{const out=root.querySelector('[data-note]');if(out)out.textContent=text;scene?.announce?.(text)},
     say:text=>ctx.say(text)
   };
   const click=e=>{
@@ -68,14 +85,14 @@ function tiles(ctx,isSentence) {
     <div class="rd-actions">${button('listen',isSentence?'Hear the sentence':'Hear the word')}${button('undo','Undo','',used.length?'':'disabled')}${button('check',isSentence?'Depart':'Feed Mallow','rd-primary',used.length===target.length?'':'disabled')}</div>${note()}`;
   },(id,el,c)=>{
     const used=c.state.used||[];
-    if(/^t\d+$/.test(id)){let i=+id.slice(1);if(!bank[i]||used.includes(i)||used.length>=target.length)return;transfer(el,c.root.querySelector('[data-drop]'),bank[i].s);c.save({used:[...used,i]});ctx.sound('tap');c.draw()}
+    if(/^t\d+$/.test(id)){let i=+id.slice(1);if(!bank[i]||used.includes(i)||used.length>=target.length)return;if(!ctx.stage)transfer(el,c.root.querySelector('[data-drop]'),bank[i].s);c.save({used:[...used,i]});ctx.sound('tap');c.draw()}
     else if(id==='listen')ctx.say(isSentence?sentence:word+'. '+meaning,undefined,'guide',true);
     else if(id==='undo'){c.save({used:used.slice(0,-1)});c.draw()}
     else if(id==='check'){
       if(used.length===target.length&&used.every((i,j)=>bank[i].s===target[j])){c.done(isSentence?'All aboard! '+sentence:word.toUpperCase()+'! '+example)}
       else {const miss=used.findIndex((i,j)=>bank[i].s!==target[j]);c.save({used:used.slice(0,Math.max(0,miss))});c.draw();const msg=isSentence?'Listen for what comes next. The matching cars stayed coupled.':'Try the next sound. Mallow kept the letters already in order.';ctx.mistake(msg);c.announce(msg)}
     }
-  });
+  },()=>({bank,word,isSentence}));
 }
 
 function shelf(ctx,defaultBook) {
@@ -91,6 +108,7 @@ function shelf(ctx,defaultBook) {
     const txt=current(c.state)[c.state.page];
     ctx.say(txt,(index,length)=>{
       if(!c.root.isConnected||c.state.mode!=='Read Along')return;
+      c.highlight(index,length);
       for(const piece of c.root.querySelectorAll('[data-offset]')){
         const start=+piece.dataset.offset,end=start+piece.textContent.length;
         piece.classList.toggle('spoken',start<index+(length||1)&&end>index);
@@ -148,7 +166,7 @@ function shelf(ctx,defaultBook) {
       if(s.q===4)c.done(q.why+' Your field journal is complete.');
       else {c.save({q:s.q+1});c.draw();c.announce(q.why)}
     }
-  });return()=>{stop();cleanup()};
+  },()=>({busyReview}));return()=>{stop();cleanup()};
 }
 
 function rover(ctx) {
@@ -187,10 +205,10 @@ function rover(ctx) {
       const token=c.root.querySelector('.rd-moving-rover');
       token.style.setProperty('--x',at%b.size);token.style.setProperty('--y',Math.floor(at/b.size));
       c.root.querySelectorAll('.rd-program b').forEach((e,i)=>e.classList.toggle('current',i===head));
-      ctx.sound('tap');c.later(tick,300);
+      c.animate(at,head);ctx.sound('tap');c.later(tick,300);
     }
     c.later(tick,180);
-  });
+  },()=>({board:b,at,head,running}));
 }
 
 function matching(ctx){
@@ -208,7 +226,7 @@ function matching(ctx){
     if(seen.length===2&&cards[seen[0]]===cards[seen[1]]){
       const matched=[...s.matched,...seen];c.save({seen:[],matched});c.draw();if(matched.length===cards.length)c.done('Your field journal has every matching pair!');else c.announce('A matching pair of '+cards[key]+' stamps.');
     } else {c.save({seen});c.draw();if(seen.length===2){ctx.mistake('Remember these two places, then turn the cards back.');c.announce('Two different stamps. Look carefully before turning them back.')}}
-  });
+  },()=>({cards}));
 }
 function hunt(ctx){
   const grade=safeGrade(ctx.grade);
@@ -226,7 +244,7 @@ function hunt(ctx){
     if(+id.slice(4)!==marks[index]){ctx.mistake('Look for a different object. '+clue);c.announce(clue);return}
     ctx.sound('collect');if(index+1===count){c.done('You followed the clues and found the '+name+'!');return}
     c.save({found:index+1});c.draw();c.announce('Found the '+name+'!');
-  });
+  },()=>({items,count}));
 }
 
 function patterns(ctx) {
@@ -238,7 +256,7 @@ function patterns(ctx) {
     if(id.startsWith('pick')&&c.state.slots.length<2){c.save({slots:[...c.state.slots,+id.slice(4)]});c.draw()}
     else if(id==='undo'){c.save({slots:c.state.slots.slice(0,-1)});c.draw()}
     else if(id==='seal'){if(c.state.slots.every((s,i)=>s===expected[i]))c.done('Your lantern border repeats the whole pattern.');else {ctx.mistake('Follow the first group with your finger and try those spaces again.');c.save({slots:[]});c.draw()}}
-  });
+  },()=>({colors,tiles}));
 }
 
 function mosaic(ctx){
@@ -250,7 +268,7 @@ function mosaic(ctx){
     if(id.startsWith('turn')){const a=[...c.state.turns],i=+id.slice(4);a[i]=(a[i]+1)%4;c.save({turns:a});c.draw();ctx.sound('tap')}
     else if(id==='check'){if(target.every((r,i)=>r===c.state.turns[i]))c.done('The lighthouse window matches its plan!');
       else {ctx.mistake('One or more pale corners point another way. Compare the two windows.');c.announce('Compare one row at a time.')}}
-  });
+  },()=>({target}));
 }
 function difference(ctx){
   const keys=shuffled(['leaf','shell','compass','apple','feather','moon'],ctx.seed),wrong=shuffled([0,1,2,3,4,5],ctx.seed^819).slice(0,safeGrade(ctx.grade)>2?3:2);
@@ -260,7 +278,7 @@ function difference(ctx){
     const i=+id.slice(4);
     if(!wrong.includes(i)){ctx.mistake('That object matches. Compare the next shelf position.');c.announce('This object stayed the same.');return}
     const found=[...c.state.found,i];if(found.length===wrong.length)c.done('You found every changed object.');else{c.save({found});c.draw()}
-  });
+  },()=>({keys,other,wrong}));
 }
 export const readingGames={vocab,word:ctx=>tiles(ctx,false),sentence:ctx=>tiles(ctx,true),story:ctx=>shelf(ctx,'dragon'),nonfiction:ctx=>shelf(ctx,'pool'),robot:rover,hunt,memory:matching,pattern:patterns,shape:mosaic,difference};
 
@@ -299,5 +317,5 @@ function vocab(ctx){
         c.save({files:s.files.map((folder,i)=>folder===card.tiles[i].type?folder:null),pick:null});c.draw();c.announce('The matching slips stayed filed. Try the other slips again.');
       }
     }
-  });
+  },()=>({card}));
 }

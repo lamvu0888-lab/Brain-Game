@@ -1,5 +1,6 @@
 import {orderFor,rng,clockTime} from './math-rules.mjs';
 import {escapeText} from './icons.js';
+import {notebook3D,keyboard} from './extra-3d.js';
 
 const activities=['cookie','penguin','apple','pizza','boxes','shop','array','bridge','rocket','clock'];
 function placeValue(draw){
@@ -54,5 +55,7 @@ export function fieldCheck(ctx) {
     if(Number(box.value)===q.answer)ctx.complete(q.why);
     else{ctx.mistake('Take a second look at what the story asks you to find.');box.select();}
   };
+  ctx.stage?.draw(s=>notebook3D(s,q,box));
   ctx.say(q.note);
+  return keyboard(ctx);
 }

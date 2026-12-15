@@ -1,8 +1,8 @@
-# Brain Quest 8 · Sunbeam Village
+# Brain Quest 9 · Sunbeam Village
 
 [Play in 3D](https://lamvu0888-lab.github.io/Brain-Game/) · [Play Classic](https://lamvu0888-lab.github.io/Brain-Game/classic.html) · [Parent dashboard](https://lamvu0888-lab.github.io/Brain-Game/classic.html#parents)
 
-Tap **Explore** to meet five friends, play together or visit the Learning Hall. Choose **Learn** for all 41 original activities, questions and stories. Pick **Crystal Lake** on the world map and help Oliver build a bridge to Whispering Forest.
+Tap **Explore** to meet five friends, play together or visit the Learning Hall. Choose **Learn → 3D learning map** for all 41 original activities and stories in 3D, 12 job paths and the village festival. You can also open a lesson from the subject list. Pick **Crystal Lake** on the world map and help Oliver build a bridge to Whispering Forest.
 
 [Web release notes, controls, installation, tests, performance and rollback](WORLD7.md)
 

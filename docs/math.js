@@ -1,5 +1,6 @@
 import {dragTo} from './touch5.js';
 import { orderFor, clockTime } from './math-rules.mjs';
+import { mathStage } from './math-3d.js';
 import { critter,piece,backdrop,orchardTree,pizzaWheel,clockFace } from './math-art.js';
 
 const kinds=['cookie','penguin','array','boxes','apple','pizza','shop','bridge','clock','rocket'];
@@ -35,6 +36,13 @@ function wireMath(kind,ctx) {
   const batches=kind==='penguin'||kind==='cookie';
   const peng=kind==='penguin';
   const food=peng?'fish':'cookie';
+  let celebrate;
+  // Both views use the same order, controls, round draft and assessment.
+  function fromStage(act,i,field){
+    if(closed||ready)return;
+    const button=$(host,`[data-act="${act}"]${Number.isInteger(i)?`[data-i="${i}"]`:''}${field?`[data-field="${field}"]`:''}`);
+    if(button&&!button.disabled)adjust(act,i,button,null,true);
+  }
   function publish() {ctx.save({...model,plates:[...model.plates],tiles:[...model.tiles],coins:[...model.coins]});}
   function select(i) {
     if(model.tiles.includes(i)) model.tiles=model.tiles.filter(x=>x!==i); else model.tiles.push(i);
@@ -96,12 +104,15 @@ function wireMath(kind,ctx) {
     <div class="mm-tools">${action('hour','Hour hand',`aria-pressed="${model.hand==='hour'}"`)}${action('minute','Minute hand',`aria-pressed="${model.hand==='minute'}"`)}${action('backtick','−','aria-label="Move hand back"')}${action('tick','+','aria-label="Move hand forward"')}${counter(clockTime(model.minutes))}</div>
     <p class="mm-instruction">Select a hand, then tap or drag it around the clock. You can also use − and +.</p>`;
   }
-  function draw(focus) {
+  function draw(focus,change) {
     const body=batches?groupScene():kind==='apple'?orchard():kind==='pizza'?pizza():kind==='array'?garden():kind==='boxes'?boxes():kind==='shop'?market():kind==='clock'?station():construction();
     const labels={cookie:'Ring the bell',penguin:'Serve lunch',apple:'Deliver basket',pizza:'Bake and serve',shop:model.paying?(o.grade===1?'Pay the bill':'Return change'):'Open till',array:'Plant the garden',boxes:'Ship the crates',bridge:'Open the crossing',rocket:'Launch ferry',clock:'Call the train'};
     host.innerHTML=`<section class="math-mission" data-math="${kind}"><p class="mm-prompt">${o.prompt}</p>${body}
     <div class="mm-bottom">${button('check',labels[kind])}${action('reset','Start again')}</div><p class="mm-message" role="status">${localMessage}</p></section>`;
     if(focus){ const target=$(host,focus); if(target&&!target.disabled)target.focus({preventScroll:true}); }
+    ctx.stage?.draw(s=>{
+      celebrate=mathStage(s,o,model,fromStage,setAngle,labels[kind],change,localMessage);
+    });
   }
   function fail(text){
     localMessage=text;
@@ -116,6 +127,7 @@ function wireMath(kind,ctx) {
     if(kind==='pizza')ctx.sound('pizza-reward');
     $(host,'.math-mission').classList.add('mm-celebrate');
     $(host,'.mm-message').textContent=o.explanation;
+    celebrate?.();
     winTimer=setTimeout(()=>{if(!closed)ctx.complete(o.explanation)},450);
   }
   function check(){
@@ -136,7 +148,7 @@ function wireMath(kind,ctx) {
     if(kind==='clock')return model.minutes===o.time?win():fail('Look at each hand. Check the hour, then the minutes.');
     return model.tiles.reduce((n,i)=>n+o.pieces[i],0)===o.goal?win():fail('Compare your total with the goal. Try switching one piece.');
   }
-  function adjust(act,i,el,sourceOverride) {
+  function adjust(act,i,el,sourceOverride,inWorld=false) {
     if(ready||closed)return;
     if(act==='check'){check();return}
     const keyboard=document.activeElement===el && el.matches(':focus-visible');
@@ -175,8 +187,8 @@ function wireMath(kind,ctx) {
     else return;
     localMessage=feedback;
     ctx.sound(act==='slice'?(model.tiles.includes(i)?'pizza-place':'tap'):['pick','feed','scan','coin'].includes(act)?'collect':['part','pack'].includes(act)?'build':'tap');
-    publish();draw(focus);
-    if(to)fly(item,origin,$(host,to));
+    publish();draw(focus,{act,i,field:el.dataset.field});
+    if(to&&!inWorld)fly(item,origin,$(host,to));
     if(act==='feed'&&!model.removing&&model.plates[i]===o.each&&!firstThankYou){
       firstThankYou=true;
       const guest=$(host,`[data-act="feed"][data-i="${i}"]`);guest?.classList.add('mm-thanks');
@@ -186,6 +198,10 @@ function wireMath(kind,ctx) {
   function placeHand(ev,rect){
     const x=ev.clientX-(rect.left+rect.width/2),y=ev.clientY-(rect.top+rect.height/2);
     const deg=(Math.atan2(x,-y)*180/Math.PI+360)%360;
+    setAngle(deg);
+  }
+  function setAngle(deg){
+    if(ready||closed)return;
     model.minutes=model.hand==='hour'?(Math.round(deg/30)%12)*60+model.minutes%60:Math.floor(model.minutes/60)*60+(Math.round(deg/6/o.step)*o.step)%60;
     publish();draw();
   }

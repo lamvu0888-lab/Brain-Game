@@ -74,6 +74,10 @@ export function guide({w,p,go,meet,play,travel,visit,where,cycle,say,weather,hom
   const local=section==='here'?where():null;
   const root=panel(local?'Activities here':'Activities & stories');
   if(!section)section='all';
+  if(!local){
+   const map=item(root,'3D learning map',()=>go('gallery'),true);
+   map.classList.add('atlas-nine');
+  }
   const group=row(root,'tabs');
   for(const [k,name] of Object.entries(sections))item(group,name,()=>learn(k),k===section);
   const list=row(root,'indexlist');
@@ -81,7 +85,8 @@ export function guide({w,p,go,meet,play,travel,visit,where,cycle,say,weather,hom
   for(const id of matches){
     const m=missions[id],image=id==='birthdaybook'?'daily4/festival':id.endsWith('book')?'cinema4/'+id.slice(0,-4)+'-1':images[m.subject];
     const b=cover(item(list,m.title,()=>go(id)),image);b.dataset.original=id;b.title=m.invite;
-    if(p.round?.id===id||p.paused?.['solo:'+id])b.classList.add('bookmarked');
+    if((p.round?.id===id&&!p.round.completed)||p.paused?.['solo:'+id])b.classList.add('bookmarked');
+    else if(Object.values(p.records||{}).some(r=>r.id===id&&r.total))b.classList.add('collected');
   }
   if(['science','books','all'].includes(section)||local==='city')extraLink(list,'museum');
   if(['english','books','all'].includes(section)||local==='library')extraLink(list,'books');
