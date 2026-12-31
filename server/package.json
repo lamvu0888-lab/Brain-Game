@@ -1,0 +1,1 @@
+{"name":"brain-quest-together","version":"1.0.0","private":true,"type":"module","scripts":{"test":"node --test room.test.mjs"},"dependencies":{"ws":"^8.23.4"}}
