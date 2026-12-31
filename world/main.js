@@ -1,3 +1,5 @@
+import {townKart} from './town-kart.js';
+import {phone} from './phone.js';
 import {shareStage} from './stage.js';
 import {friends} from './friends.js';
 import {playGame} from './games.js';
@@ -103,7 +105,10 @@ async function start(){
  const tripState=()=>journal(w);
  const outdoorsHere=()=>area==='town'||!!trail;
  const indoors=()=>!outdoorsHere();
- const walk=()=>trail?trail.nav:indoors()?roomNav:villageNav;
+ const kart=townKart();scene.add(kart.root);kart.root.visible=false;
+ const lane=nav(terrain.obstacles,undefined,.57);
+ let driving=false;
+ const walk=()=>trail?trail.nav:indoors()?roomNav:driving?lane:villageNav;
  const weatherFX=mobileWeather(scene,quality);
  const bike=bicycle();scene.add(bike.root);bike.root.visible=false;
  const parked=bicycle();town.add(parked.root);parked.root.position.set(-2.64,0,5.84);
@@ -124,7 +129,7 @@ async function start(){
  $('cycle').onclick=cycle;
  function meet(id){
    if(!neighbors[id])return;
-   guidebook.greeting(id);
+   guidebook.greeting(id);apps.invite(neighbors[id][0]);
    const j=tripState();j.visits[id]=(j.visits[id]||0)+1;
    guest=id;save();
  }
@@ -164,7 +169,7 @@ async function start(){
      if(outfit!==p.outfit)changeOutfit();
      if(previousPet!==p.pet&&walkers.includes(p.pet))swapPet(p.pet);
      embedded=false;input.reset();enableSound(opt.audio??(p.soundChoice5==='enabled'));
-     status();rebuild();contextUI();forceCam=true;
+     status();rebuild();contextUI();forceCam=true;apps.returned(id);
      $('game').focus({preventScroll:true});
    });
    if(!opened){embedded=false;sound.enable(audio)}
@@ -282,11 +287,20 @@ async function start(){
  }
  function unmount(){
    if(!riding)return;
-   riding=false;bike.root.visible=false;parked.root.visible=true;
+   riding=driving=false;kart.root.visible=bike.root.visible=false;parked.root.visible=true;
+   $('cycle').querySelector('span').textContent='Bike';
    $('cycle').classList.remove('mounted');$('cycle').setAttribute('aria-label','Ride a bike');
    pos.y=0;const decal=shadowOf(hero);
    if(decal){decal.position.y=.028;decal.visible=true}
    hero.userData.tick(t,0,0,'idle');sound.play('tap');
+ }
+ function drive(){
+   if(driving){sheet.close();stop();unmount();return}
+   if(area!=='town'||!lane.free(pos.x,pos.z))travel('town');
+   unmount();stop();cycle();
+   driving=true;bike.root.visible=false;kart.root.visible=true;parked.root.visible=true;
+   $('cycle').setAttribute('aria-label','Park kart');$('cycle').querySelector('span').textContent='Park';
+   notify('Tap a path to drive. Tap Park to get out.',3800)
  }
  function cycle(){
    sheet.close();if(mode==='atlas')setMode('explore');
@@ -358,8 +372,10 @@ async function start(){
    $('pet').querySelector('img').src=petImage(species3D,'happy');
    const next=nextStop(w);
    $('tips').textContent=opt.intro?'Tap to walk · Drag to look':'Tap to walk · Meet your '+species3D;
+   if(!w.adventure10?.current&&!w.adventure10?.parcel&&!$('phone').classList.contains('online')){
    $('goal').textContent=tasks[next]||'Festival complete!';
    $('progress').textContent='Sunbeam Festival · '+Object.keys(w.stops).length+'/4';
+   }
    if(w.ribbon&&!pup.getObjectByName('medal')){
      const tag=new T.Mesh(new T.OctahedronGeometry(.095),new T.MeshStandardMaterial({color:0xffc310,emissive:0xc99600}));
      tag.name='medal';tag.position.set(0,.39,.37);pup.add(tag);
@@ -608,6 +624,7 @@ async function start(){
  function parkMenu(){
    modal('Play park');
    button('Games with friends',guidebook.games,box,'primary');
+   button('Action park',()=>apps.shelf('sports'));
    for(const id of ['slide','swing','bench:right'])button(stations[id][1],()=>{sheet.close();visitRide(id)});
  }
 
@@ -696,6 +713,7 @@ async function start(){
  function petMenu(){
   modal(dogName()+' the '+species3D);
   button('Choose 3D pet',petChoices,box,'primary');
+  button('Puppy games & spa',()=>apps.shelf('pets'));
   button('Pet room & accessories',()=>original('pet'));button('Adopt a pet',()=>original('adopt'));
   for(const [label,fn] of [['Play fetch',toss],['Pet my '+species3D,()=>playPet('happy')],['Brush fur',()=>{playPet('brush');notify('Stroke your pet by dragging across the fur.')}],['Give food',()=>feed(false)],['Give water',()=>feed(true)],['Sit',()=>playPet('sit',4)]])
     button(label,()=>{sheet.close();fn()},box,label==='Play fetch'?'primary':'');
@@ -878,6 +896,9 @@ async function start(){
     const v=point(x,y);
     if(mode==='build'){if(v)activity.tap(v);return}
     if(outing){outing.tap(v,a);return}
+    if(a==='phone:go')return apps.follow();
+    if(a?.startsWith('arcade:'))return apps.visit(a.slice(7));
+    if(a?.startsWith('team:'))return apps.team.guide(a.slice(5));
     if(a==='cycle')return cycle();
     if(a==='sign:lake')return travel('lake');
     if(a==='sign:games')return guidebook.games();
@@ -955,10 +976,17 @@ async function start(){
        if(wallsList.some(b=>Math.abs(x-b.x)<b.w*.5+.15&&Math.abs(z-b.z)<b.d*.5+.15)){d=n;break}
      }
      // When the camera is pinned against a wall, the player's head must not block the view.
+     if(d<1.65&&(driving||w.adventure10?.parcel)){
+       // Lift over a short hedge instead of backing through a carried parcel.
+       const lift=Math.max(0,1.65-d);d+=lift*.5;
+       eye.set(pos.x+d*s,3.3+lift,pos.z+d*c);
+       at.copy(pos);at.y=.92;hero.visible=true;
+     }else{
      hero.visible=d>1.65;
      const vertical=Math.max(0,tilt);
      eye.set(pos.x+d*s*Math.cos(vertical),1.55+d*Math.sin(vertical),pos.z+d*c*Math.cos(vertical));
      at.set(pos.x-1.7*s,(indoors()?1.3:1.99)-tilt*1.25,pos.z-1.7*c);
+     }
    }
    const k=forceCam||p.reducedMotion||first&&!outside()?1:1-Math.exp(-16*dt);
    gaze.lerp(at,k);cam.position.lerp(eye,k);cam.lookAt(gaze);
@@ -974,7 +1002,7 @@ async function start(){
    t+=dt;
    if(mode==='explore'){
     const [x,z,r,run]=input.read();yaw+=dt*r*2;
-    const speed=riding?6.6:run?5.6:3.35;
+    const speed=driving?7.35:riding?6.6:run?5.6:3.35;
     let moved=0;
     if(opening){
       const {id,start}=opening,d=doors[id];const f=(t-start)/.56;
@@ -993,7 +1021,7 @@ async function start(){
       moved=dist(from,pos);hero.rotation.y=Math.atan2(dx,dz);
     }else{
       moved=moveAlong(hero,route,speed*dt);
-      if(riding&&moved>.005&&!first&&!p.reducedMotion){
+      if((riding||w.adventure10?.parcel&&onArrive)&&moved>.005&&!first&&!p.reducedMotion){
         const delta=hero.rotation.y-Math.PI-yaw;yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*4);
       }
       if(!route.length){
@@ -1007,10 +1035,11 @@ async function start(){
     const decal=shadowOf(hero);
     if(decal)decal.position.y=.028-pos.y;
     if(riding){
-     crank+=moved*1.95;bike.root.position.copy(pos);bike.root.rotation.y=hero.rotation.y;
-     bike.update(crank);pos.y=.62;if(decal)decal.visible=false;
-     hero.userData.tick(t,dt,moved/dt,'cycle',crank);
-    }else hero.userData.tick(t,dt,moved/dt,jumped<1?'jump':t<until?action:moved?run?'run':'walk':'idle');
+     crank+=moved*1.95;const vehicle=driving?kart:bike;
+     vehicle.root.position.copy(pos);vehicle.root.position.y=0;vehicle.root.rotation.y=hero.rotation.y;
+     vehicle.update(crank);pos.y=driving?.42:.62;if(decal)decal.visible=false;
+     hero.userData.tick(t,dt,moved/dt,driving?'sit':'cycle',crank);
+    }else hero.userData.tick(t,dt,moved/dt,jumped<1?'jump':t<until?action:area==='town'&&w.adventure10?.parcel?.loaded?'carry':moved?run?'run':'walk':'idle');
     dogTick(dt);
     npc?.userData.tick(t,dt,0,t<talking?'talk':'idle');
     if(trail){
@@ -1021,9 +1050,9 @@ async function start(){
      }
     }
     else if(!indoors())crew.tick(dt,t,pos);
-    contextUI();sound.update(pos,!riding&&moved>.01);
+    apps.tick(t,dt);contextUI();sound.update(pos,!riding&&moved>.01);
     const id=nextStop(w);
-    badge.visible=area==='town'&&!!id;
+    badge.visible=area==='town'&&!!id&&!apps.hasTask()&&!apps.team.ready();
     if(badge.visible){const v=id==='build'?{x:-12,z:9.5}:entry(places[id],1.05);badge.position.set(v.x,2.35+.13*Math.sin(3*t),v.z);badge.rotation.y=t*2}
    }else if(outing){
     const [x,z,turn,run]=input.read();outing.tick(dt,t,x,z,run);
@@ -1063,7 +1092,13 @@ async function start(){
    renderer.render(scene,cam);serial++;rendered=now;lock=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
  }
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
- addEventListener('resize',resize);resize();status();rebuild();setMode('explore');save();
+ const apps=phone({studio,town,scene,renderer,cam,p,w,save,sound,status,guidebook,travel,original,move:moveTo,stop,
+   drive,read:()=>({pos,hero,area,mode,first,embedded,driving,following:!!onArrive}),pose:a=>{action=a;until=t+2},
+   freeze(){stop();input.reset();embedded=true;sound.quiet()},
+   resume(){embedded=false;input.reset();forceCam=true;contextUI();canvas.focus({preventScroll:true});apps.refresh()}
+ });
+ document.addEventListener('bq-team',apps.refresh);
+ addEventListener('resize',resize);resize();status();rebuild();setMode('explore');apps.refresh();save();
  if(location.hash==='#qa'){
    const access=Object.fromEntries(Object.entries(places).map(([id,p])=>{
      const goal=entry(p),end=villageNav.path(pos,goal).at(-1);
@@ -1080,7 +1115,7 @@ async function start(){
     const friends=Object.fromEntries(Object.keys(neighbors).map(id=>{
       const actor=crew.get(id);return [id,{at:actor.position.toArray(),pose:actor.userData.pose}];
     }));
-    return {access,mode,embedded,riding,species3D,friends,phase:outing?.phase||angling?.phase||ride?.phase,score:outing?.score,kind,boat:dock.position.toArray(),heading:dock.heading,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(-12,0,9.5)),door:screen(V(-11.9,1.3,1))};
+    return {access,mode,embedded,riding,driving,species3D,friends,phase:outing?.phase||angling?.phase||ride?.phase,score:outing?.score,kind,boat:dock.position.toArray(),heading:dock.heading,location:area,targets,player:pos.toArray(),dog:dog.toArray(),first,fetching:fetching?.phase,quality,serial,scale,frames,average:total/(frames||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,memory:renderer.info.memory,center:screen(V(-12,0,9.5)),door:screen(V(-11.9,1.3,1))};
  };
  }
  addEventListener('pagehide',e=>{if(!e.persisted){sound.dispose();renderer.dispose()}});
