@@ -90,7 +90,15 @@ export function rooms(dev=false){
      if(!r)return;
      r.members.delete(c);r.dirty=true;
      if(r.it===c.slot){r.it=0;game(r)}
-     if(c===r.host){map.delete(r.code);for(const other of r.members)other.close(1000)}
+     if(c===r.host){
+       map.delete(r.code);
+       // Some proxies delay the WebSocket close event until their timeout.
+       // Notify the game so guests can return to solo play immediately.
+       for(const other of r.members){
+         send(other,{type:'unavailable'});
+         other.close(1000)
+       }
+     }
    });
  });
  const sync=setInterval(()=>{for(const r of map.values())if(r.dirty){

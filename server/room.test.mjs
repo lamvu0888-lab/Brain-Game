@@ -59,6 +59,7 @@ test('isolated, temporary, bounded and host-controlled group play', {timeout:150
  const lock=read(host,'lock');host.write({type:'lock',lock:true});await lock;await connect(code,'unavailable');
  const unlock=read(host,'lock');host.write({type:'lock',lock:false});await unlock;
  for(let i=2;i<8;i++)assert.equal((await connect(code))[1].slot,i);
- await connect(code,'unavailable');const closed=once(friend,'close');host.close();await closed;
+ await connect(code,'unavailable');const closed=once(friend,'close'),ended=read(friend,'unavailable');
+ host.close();await ended;await closed;
  await connect(code,'unavailable');
 });
