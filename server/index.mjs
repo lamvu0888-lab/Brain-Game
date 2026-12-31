@@ -6,8 +6,8 @@ import {WebSocketServer} from 'ws';
 // The room protocol never accepts display names, user text, profile IDs, scores or saved games.
 const alphabet='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const makeCode=()=>Array.from({length:8},()=>alphabet[randomInt(alphabet.length)]).join('');
-const games=['stars','relay','fireflies'];
-const spots=[[-9,1],[-10,-6],[0,-6],[10,-6],[9,1],[-6,14],[1,7],[-4,6],[4,4]];
+const games=['stars','relay','fireflies','dance','tag','pairs'];
+const spots=[[-9,1],[-10,-6],[0,-6],[10,-6],[9,1],[-6,14],[2,9],[-4,6],[5,5]];
 export function rooms(dev=false){
  const http=createServer((req,res)=>{
    res.writeHead(req.url==='/healthz'?200:404,{'Content-Type':'text/plain','Cache-Control':'no-store'});
@@ -24,12 +24,12 @@ export function rooms(dev=false){
  const send=(c,o)=>{if(c.readyState===1&&c.bufferedAmount<32768)c.send(JSON.stringify(o))};
  function cast(r,o){for(const c of r.members)send(c,o)}
  function game(r){
-   cast(r,{type:'board',game:r.game,left:r.left,order:r.order,round:r.round});
+   cast(r,{type:'board',game:r.game,left:r.left,order:r.order,round:r.round,it:r.it,previous:r.previous});
  }
  function start(r,g){
    r.game=g;r.left=spots.map((_,i)=>i);r.order=[...r.left];
    for(let i=r.order.length-1;i>0;i--){const j=randomInt(i+1);[r.order[j],r.order[i]]=[r.order[i],r.order[j]]}
-   r.round++;game(r)
+   r.it=0;r.previous=-1;r.next=0;r.round++;game(r)
  }
  ws.on('connection',c=>{
    let r,last=Date.now(),rate=0,signal=0;
@@ -56,18 +56,29 @@ export function rooms(dev=false){
        send(c,{type:'hello',slot:c.slot,code:r.code,spots});game(r);
        return;
      }
+     const players=()=>[...r.members].filter(v=>v.pose[4]&&v!==c);
+     const near=other=>Math.hypot(c.pose[1]-other.pose[1],c.pose[2]-other.pose[2])<1.65;
      if(m.type==='pose'){
        const {x,z,a}=m;
        if(![x,z,a].every(Number.isFinite)||Math.abs(x)>17||z< -10||z>15.6)return;
        c.pose=[c.slot,Math.round(x*100)/100,Math.round(z*100)/100,Math.round((a%6.283)*100)/100,m.here===true];
        r.dirty=true;
-     }else if(m.type==='take'&&m.round===r.round&&r.left.includes(m.i)&&c.pose[4]){
+       if(r.game==='tag'&&r.left.length&&now>=r.next&&c.pose[4]){
+         const other=players().find(v=>near(v)&&(v.slot===r.it||c.slot===r.it));
+         if(other){r.it=r.it===c.slot?other.slot:c.slot;r.left.pop();r.next=now+3200;game(r)}
+       }
+     }else if(!['tag','dance'].includes(r.game)&&m.type==='take'&&m.round===r.round&&r.left.includes(m.i)&&c.pose[4]){
        const i=m.i,[x,z]=spots[i];
        if(Math.hypot(c.pose[1]-x,c.pose[2]-z)>1.65)return;
+       if(r.game==='pairs'&&!players().some(v=>Math.hypot(v.pose[1]-x,v.pose[2]-z)<1.65))return;
        if(r.game==='relay'&&i!==r.order[spots.length-r.left.length])return;
        r.left.splice(r.left.indexOf(i),1);game(r);
      }else if(m.type==='signal'&&['wave','heart','here','dance','yes'].includes(m.key)&&now-signal>1500){
-       signal=now;cast(r,{type:'signal',slot:c.slot,key:m.key})
+       signal=now;cast(r,{type:'signal',slot:c.slot,key:m.key});
+       if(r.game==='dance'&&r.left.length&&c.slot!==r.previous&&c.pose[4]){
+         const cue=['wave','heart','here','dance','yes'][r.order[spots.length-r.left.length]%5];
+         if(cue===m.key){r.previous=c.slot;r.left.pop();game(r)}
+       }
      }else if(c===r.host&&m.type==='game'&&games.includes(m.game)&&now-(r.changed||0)>1200){
        r.changed=now;start(r,m.game);
      }else if(c===r.host&&m.type==='lock'){
@@ -78,6 +89,7 @@ export function rooms(dev=false){
      clearTimeout(timeout);
      if(!r)return;
      r.members.delete(c);r.dirty=true;
+     if(r.it===c.slot){r.it=0;game(r)}
      if(c===r.host){map.delete(r.code);for(const other of r.members)other.close(1000)}
    });
  });
